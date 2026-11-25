@@ -14,8 +14,8 @@ import {
   Zap,
   Edit3
 } from 'lucide-react';
-
-const API_BASE = 'https://asx-quant-brain.onrender.com';
+import { apiClient } from '../lib/apiClient';
+import { sanitizeText } from '../lib/sanitize';
 
 const DEFAULT_TARGETS_BY_EXCHANGE = {
   ASX: [
@@ -130,13 +130,10 @@ export default function AIAnalystTerminalView({
   const fetchWorkbookHoldings = async () => {
     setLoadingFleet(true);
     try {
-      const res = await fetch(`${API_BASE}/api/v2/portfolio/fleet`, {
-        headers: {
-          'Authorization': `Bearer ${userSession?.idToken || ''}`
-        }
+      const data = await apiClient.get('/api/v2/portfolio/fleet', {
+        token: userSession?.idToken
       });
-      if (res.ok) {
-        const data = await res.json();
+      if (data) {
         setWorkbooks(data.workbooks || []);
         setHoldings(data.holdings || []);
         // If holdings exist, default initial ticker to first holding
@@ -200,18 +197,15 @@ export default function AIAnalystTerminalView({
 
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/api/v2/agent/analyze`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ticker: targetTicker,
-          exchange,
-          sector_persona: persona,
-          price: 14.50
-        })
+      const data = await apiClient.post('/api/v2/agent/analyze', {
+        ticker: targetTicker,
+        exchange,
+        sector_persona: persona,
+        price: 14.50
+      }, {
+        token: userSession?.idToken
       });
-      if (res.ok) {
-        const data = await res.json();
+      if (data) {
         setDossier(data);
       }
     } catch (e) {
@@ -479,7 +473,7 @@ export default function AIAnalystTerminalView({
               Autonomous Qualitative & Technical Synthesis
             </h4>
             <p className={`text-xs sm:text-sm leading-relaxed font-sans p-4 rounded-xl border ${subCardBg} ${textPrimary}`}>
-              {dossier.intelligence_thesis}
+              {sanitizeText(dossier.intelligence_thesis)}
             </p>
           </div>
 
@@ -491,7 +485,7 @@ export default function AIAnalystTerminalView({
             <div className="text-xs">
               <span className="font-bold text-purple-400 block mb-0.5">Primary Quantitative Catalyst:</span>
               <span className={isLight ? 'text-purple-950' : 'text-purple-200'}>
-                {dossier.key_catalyst}
+                {sanitizeText(dossier.key_catalyst)}
               </span>
             </div>
           </div>

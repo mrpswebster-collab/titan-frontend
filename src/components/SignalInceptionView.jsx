@@ -18,8 +18,8 @@ import {
   Ban,
   SlidersHorizontal
 } from 'lucide-react';
-
-const API_BASE = 'https://asx-quant-brain.onrender.com';
+import { apiClient } from '../lib/apiClient';
+import { useInceptionLedger } from '../hooks';
 
 const ACTION_FILTERS = [
   { id: 'ALL', label: 'All Discovered' },
@@ -68,122 +68,46 @@ export default function SignalInceptionView({
   isMobileMode = false
 }) {
   const isLight = theme === 'light';
-  const [records, setRecords] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [syncState, setSyncState] = useState('CHECKING'); // 'LIVE' | 'PENDING_BACKEND_SYNC' | 'CHECKING'
   const [activeFilter, setActiveFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const fetchInceptionLedger = async () => {
-    setLoading(true);
-    try {
-      const wbQuery = selectedWorkbook && selectedWorkbook !== 'ALL'
-        ? `?workbook=${encodeURIComponent(selectedWorkbook)}`
-        : '';
-      const res = await fetch(`${API_BASE}/api/v2/portfolio/inception${wbQuery}`, {
-        headers: {
-          'Authorization': `Bearer ${userSession?.idToken || ''}`
-        }
-      });
+  const { data: inceptionData, records: hookRecords, isLoading, refetch: refetchInception } = useInceptionLedger(userSession?.idToken, selectedWorkbook);
+  const loading = isLoading;
 
-      if (res.ok) {
-        const data = await res.json();
-        let list = Array.isArray(data)
-          ? data
-          : Array.isArray(data?.signals)
-            ? data.signals
-            : Array.isArray(data?.inception)
-              ? data.inception
-              : Array.isArray(data?.records)
-                ? data.records
-                : [];
-
-        // Synthesize baseline Day-0 entries from active holdings if backend inception ledger is empty
-        if (list.length === 0 && holdings && holdings.length > 0) {
-          list = holdings.map((h, idx) => ({
-            id: `holding-inception-${idx}`,
-            ticker: h.ticker,
-            company: h.company || h.name || h.ticker,
-            first_ranked_at: h.buy_date || h.date_added || new Date().toISOString().split('T')[0],
-            first_price: Number(h.buy_price ?? h.price ?? 0),
-            current_price: Number(h.price ?? h.livePrice ?? h.buy_price ?? 0),
-            first_quant_score: Number(h.quant_score ?? 88),
-            first_conviction: h.conviction || 'HIGH',
-            first_macd: Number(h.macd ?? 0.05),
-            first_vol_mult: Number(h.vol_mult ?? 1.85),
-            peak_price_since_inception: Number(h.peak_price ?? Math.max(Number(h.price ?? 0), Number(h.buy_price ?? 0))),
-            low_price_since_inception: Number(h.trough_price ?? Math.min(Number(h.price ?? 0), Number(h.buy_price ?? 0))),
-            lifecycle_status: h.status || 'BOUGHT_ACTIVE',
-            action_status: 'BOUGHT',
-            is_verified_volume: true,
-            workbook: h.workbook
-          }));
-        }
-
-        setRecords(list);
-        setSyncState('LIVE');
-      } else {
-        // Fallback to holdings if available
-        if (holdings && holdings.length > 0) {
-          const fallbackList = holdings.map((h, idx) => ({
-            id: `holding-inception-${idx}`,
-            ticker: h.ticker,
-            company: h.company || h.name || h.ticker,
-            first_ranked_at: h.buy_date || h.date_added || new Date().toISOString().split('T')[0],
-            first_price: Number(h.buy_price ?? h.price ?? 0),
-            current_price: Number(h.price ?? h.livePrice ?? h.buy_price ?? 0),
-            first_quant_score: Number(h.quant_score ?? 88),
-            first_conviction: h.conviction || 'HIGH',
-            first_macd: Number(h.macd ?? 0.05),
-            first_vol_mult: Number(h.vol_mult ?? 1.85),
-            peak_price_since_inception: Number(h.peak_price ?? Math.max(Number(h.price ?? 0), Number(h.buy_price ?? 0))),
-            low_price_since_inception: Number(h.trough_price ?? Math.min(Number(h.price ?? 0), Number(h.buy_price ?? 0))),
-            lifecycle_status: h.status || 'BOUGHT_ACTIVE',
-            action_status: 'BOUGHT',
-            is_verified_volume: true,
-            workbook: h.workbook
-          }));
-          setRecords(fallbackList);
-          setSyncState('LIVE');
-        } else {
-          setRecords([]);
-          setSyncState('PENDING_BACKEND_SYNC');
-        }
-      }
-    } catch (e) {
-      if (holdings && holdings.length > 0) {
-        const fallbackList = holdings.map((h, idx) => ({
-          id: `holding-inception-${idx}`,
-          ticker: h.ticker,
-          company: h.company || h.name || h.ticker,
-          first_ranked_at: h.buy_date || h.date_added || new Date().toISOString().split('T')[0],
-          first_price: Number(h.buy_price ?? h.price ?? 0),
-          current_price: Number(h.price ?? h.livePrice ?? h.buy_price ?? 0),
-          first_quant_score: Number(h.quant_score ?? 88),
-          first_conviction: h.conviction || 'HIGH',
-          first_macd: Number(h.macd ?? 0.05),
-          first_vol_mult: Number(h.vol_mult ?? 1.85),
-          peak_price_since_inception: Number(h.peak_price ?? Math.max(Number(h.price ?? 0), Number(h.buy_price ?? 0))),
-          low_price_since_inception: Number(h.trough_price ?? Math.min(Number(h.price ?? 0), Number(h.buy_price ?? 0))),
-          lifecycle_status: h.status || 'BOUGHT_ACTIVE',
-          action_status: 'BOUGHT',
-          is_verified_volume: true,
-          workbook: h.workbook
-        }));
-        setRecords(fallbackList);
-        setSyncState('LIVE');
-      } else {
-        setRecords([]);
-        setSyncState('PENDING_BACKEND_SYNC');
-      }
-    } finally {
-      setLoading(false);
+  const records = useMemo(() => {
+    let list = hookRecords || [];
+    if (list.length === 0 && holdings && holdings.length > 0) {
+      return holdings.map((h, idx) => ({
+        id: `holding-inception-${idx}`,
+        ticker: h.ticker,
+        company: h.company || h.name || h.ticker,
+        first_ranked_at: h.buy_date || h.date_added || new Date().toISOString().split('T')[0],
+        first_price: Number(h.buy_price ?? h.price ?? 0),
+        current_price: Number(h.price ?? h.livePrice ?? h.buy_price ?? 0),
+        first_quant_score: Number(h.quant_score ?? 88),
+        first_conviction: h.conviction || 'HIGH',
+        first_macd: Number(h.macd ?? 0.05),
+        first_vol_mult: Number(h.vol_mult ?? 1.85),
+        peak_price_since_inception: Number(h.peak_price ?? Math.max(Number(h.price ?? 0), Number(h.buy_price ?? 0))),
+        low_price_since_inception: Number(h.trough_price ?? Math.min(Number(h.price ?? 0), Number(h.buy_price ?? 0))),
+        lifecycle_status: h.status || 'BOUGHT_ACTIVE',
+        action_status: 'BOUGHT',
+        is_verified_volume: true,
+        workbook: h.workbook
+      }));
     }
-  };
+    return list;
+  }, [hookRecords, holdings]);
 
-  useEffect(() => {
-    fetchInceptionLedger();
-  }, [userSession?.idToken, selectedWorkbook, holdings?.length]);
+  const syncState = useMemo(() => {
+    if (records.length > 0) return 'LIVE';
+    if (isLoading) return 'CHECKING';
+    return 'PENDING_BACKEND_SYNC';
+  }, [records.length, isLoading]);
+
+  const fetchInceptionLedger = () => {
+    refetchInception();
+  };
 
   const categorizeRecord = (rec) => {
     const rawStatus = String(rec.lifecycle_status || rec.status || '').toUpperCase();

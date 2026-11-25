@@ -29,8 +29,7 @@ import {
   Database
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-
-const API_BASE = 'https://asx-quant-brain.onrender.com';
+import { apiClient, getApiBase } from '../lib/apiClient';
 
 const CAPITAL_PRESETS = [
   5000,
@@ -198,8 +197,7 @@ export default function InstitutionalGateAndSetupWizard({
   // 1. Fetch public Auth Config
   useEffect(() => {
     if (userSession?.isAuthed && !showSetupModalOnly) return;
-    fetch(`${API_BASE}/api/v2/auth/config`)
-      .then(res => res.json())
+    apiClient.get('/api/v2/auth/config')
       .then(data => {
         if (data?.google_client_id) setGoogleClientId(data.google_client_id);
         if (data?.turnstile_site_key) setTurnstileSiteKey(data.turnstile_site_key);
@@ -252,19 +250,9 @@ export default function InstitutionalGateAndSetupWizard({
         bodyPayload.invite_code = inviteCode.trim().toUpperCase();
       }
 
-      const res = await fetch(`${API_BASE}/api/v2/auth/handshake`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${response.credential}`
-        },
-        body: JSON.stringify(bodyPayload)
+      const data = await apiClient.post('/api/v2/auth/handshake', bodyPayload, {
+        token: response.credential
       });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.detail || 'Authentication rejected by institutional gate.');
-      }
 
       const u = data.user || {};
       const sessionTok = data.token || response.credential;
@@ -304,22 +292,11 @@ export default function InstitutionalGateAndSetupWizard({
         setIsAuthenticating(false);
         return;
       }
-      const res = await fetch(`${API_BASE}/api/v2/auth/login-with-pin`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          id_token: activeToken,
-          pin: pinInput.trim(),
-          user_timezone: userTz
-        })
+      const data = await apiClient.post('/api/v2/auth/login-with-pin', {
+        id_token: activeToken,
+        pin: pinInput.trim(),
+        user_timezone: userTz
       });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.detail || 'PIN verification failed. Please try again.');
-      }
 
       const u = data.user || {};
       const cap = u.starting_capital || 25000;
@@ -361,16 +338,10 @@ export default function InstitutionalGateAndSetupWizard({
     setAuthError('');
     setIsAuthenticating(true);
     try {
-      const res = await fetch(`${API_BASE}/api/v2/auth/forgot-pin`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: forgotEmail.trim().toLowerCase(),
-          turnstile_token: 'MOCK_TURNSTILE_PASS'
-        })
+      await apiClient.post('/api/v2/auth/forgot-pin', {
+        email: forgotEmail.trim().toLowerCase(),
+        turnstile_token: 'MOCK_TURNSTILE_PASS'
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || 'Request failed.');
       setAuthSuccessMsg(`A 6-digit PIN reset code has been dispatched to ${forgotEmail}.`);
       setForgotStep(2);
     } catch (err) {
@@ -399,17 +370,11 @@ export default function InstitutionalGateAndSetupWizard({
     setAuthError('');
     setIsAuthenticating(true);
     try {
-      const res = await fetch(`${API_BASE}/api/v2/auth/reset-pin`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: forgotEmail.trim().toLowerCase(),
-          otp: forgotOtp.trim(),
-          new_pin: forgotNewPin.trim()
-        })
+      await apiClient.post('/api/v2/auth/reset-pin', {
+        email: forgotEmail.trim().toLowerCase(),
+        otp: forgotOtp.trim(),
+        new_pin: forgotNewPin.trim()
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || 'PIN reset failed.');
       setAuthSuccessMsg('✓ Security PIN updated successfully! You may now sign in with your Google account and new PIN.');
       setAuthTab('SIGN_IN');
       setSignStep('GOOGLE_AUTH');
@@ -440,20 +405,13 @@ export default function InstitutionalGateAndSetupWizard({
     setIsProvisioningDrive(true);
     setProvisionDriveError('');
     try {
-      const res = await fetch(`${API_BASE}/api/v2/onboarding/provision-drive`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${userSession?.idToken}`
-        },
-        body: JSON.stringify({
-          starting_capital: startingCapital,
-          currency: currency,
-          portfolio_name: portfolioName
-        })
+      const data = await apiClient.post('/api/v2/onboarding/provision-drive', {
+        starting_capital: startingCapital,
+        currency: currency,
+        portfolio_name: portfolioName
+      }, {
+        token: userSession?.idToken
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || 'Drive provisioning failed.');
       
       setProvisionedDriveData(data);
       if (data.workbook?.spreadsheet_id) {
@@ -480,7 +438,7 @@ const handleCopyCode = () => {
     { key: 'TITAN_BASE_CURRENCY', value: currency, desc: 'Primary accounting & position sizing currency' },
     { key: 'TITAN_KELLY_FRACTION', value: `${kellyFraction}`, desc: 'Fractional Kelly Criterion risk dampener' },
     { key: 'TITAN_CHASE_LIMIT_PCT', value: `${chaseLimitPct}%`, desc: 'Maximum slippage ceiling (+2% marketable limit cap) above signal price' },
-    { key: 'TITAN_API_ENDPOINT', value: API_BASE, desc: 'Autonomous Render Quant Brain Gateway' },
+    { key: 'TITAN_API_ENDPOINT', value: getApiBase(), desc: 'Autonomous Render Quant Brain Gateway' },
     { key: 'TITAN_ACTIVE_EXCHANGE', value: 'ASX', desc: 'Default primary exchange (ASX / NYSE / LSE / TSX)' }
   ];
 
@@ -512,24 +470,16 @@ const handleCopyCode = () => {
 
       setVerifyLogs(prev => [...prev, `[3/4] Registering ${currency} $${startingCapital.toLocaleString()} starting capital in multi-currency pots...`]);
 
-      const res = await fetch(`${API_BASE}/api/v2/onboarding/verify-handshake`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${userSession.idToken}`
-        },
-        body: JSON.stringify({
-          spreadsheet_id: cleanSheetId,
-          portfolio_name: portfolioName,
-          currency: currency,
-          starting_capital: startingCapital,
-          kelly_fraction: kellyFraction,
-          chase_limit_pct: chaseLimitPct
-        })
+      await apiClient.post('/api/v2/onboarding/verify-handshake', {
+        spreadsheet_id: cleanSheetId,
+        portfolio_name: portfolioName,
+        currency: currency,
+        starting_capital: startingCapital,
+        kelly_fraction: kellyFraction,
+        chase_limit_pct: chaseLimitPct
+      }, {
+        token: userSession.idToken
       });
-
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || 'Handshake failed.');
 
       setVerifyLogs(prev => [...prev, `[4/4] ✓ Verified! Tenant enclave securely bound.`]);
       setVerifySuccess(true);
@@ -1072,7 +1022,7 @@ const handleCopyCode = () => {
                     <span>Enter Institutional Invite Code</span>
                   </div>
                   <p className="text-[11px] text-slate-400 leading-relaxed">
-                    This trading node operates in a private enclave. New clients require a cryptographic invitation code generated by the Sovereign Administrator (<strong className="text-white">mrpswebster@gmail.com</strong>).
+                    This trading node operates in a private enclave. New clients require a cryptographic invitation code generated by the Sovereign Administrator (<strong className="text-white">admin@titanquant.internal</strong>).
                   </p>
                 </div>
 

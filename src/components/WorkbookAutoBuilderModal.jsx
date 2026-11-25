@@ -17,8 +17,7 @@ import {
   Coins,
   TrendingUp
 } from 'lucide-react';
-
-const API_BASE = 'https://asx-quant-brain.onrender.com';
+import { apiClient } from '../lib/apiClient';
 
 const WEALTH_SUB_MODES = [
   {
@@ -419,11 +418,10 @@ export default function WorkbookAutoBuilderModal({
     setIsRefreshingModels(true);
     try {
       const q = overrideProvider ? `?provider=${overrideProvider}` : '';
-      const res = await fetch(`${API_BASE}/api/v2/settings/global${q}`, {
-        headers: { Authorization: `Bearer ${userSession?.idToken || ''}` }
+      const data = await apiClient.get(`/api/v2/settings/global${q}`, {
+        token: userSession?.idToken
       });
-      if (res.ok) {
-        const data = await res.json();
+      if (data) {
         if (data.provider_catalog) setProviderCatalog(data.provider_catalog);
         if (!overrideProvider && data.settings) {
           setAiProvider(data.settings.primary_ai_provider || 'antigravity_mcp');
@@ -459,24 +457,18 @@ export default function WorkbookAutoBuilderModal({
   const handleSaveGlobalSettings = async () => {
     setGlobalSaveMsg('');
     try {
-      const res = await fetch(`${API_BASE}/api/v2/settings/global`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${userSession?.idToken || ''}`
-        },
-        body: JSON.stringify({
-          primary_ai_provider: aiProvider,
-          ai_model: aiModel,
-          custom_ai_model_override: customAiModel,
-          ai_api_key: aiApiKey,
-          data_provider: dataProvider,
-          data_api_key: dataApiKey,
-          auto_upgrade_models: autoUpgradeModels
-        })
+      const data = await apiClient.post('/api/v2/settings/global', {
+        primary_ai_provider: aiProvider,
+        ai_model: aiModel,
+        custom_ai_model_override: customAiModel,
+        ai_api_key: aiApiKey,
+        data_provider: dataProvider,
+        data_api_key: dataApiKey,
+        auto_upgrade_models: autoUpgradeModels
+      }, {
+        token: userSession?.idToken
       });
-      if (res.ok) {
-        const data = await res.json();
+      if (data) {
         setDataTierLevel(data.settings?.data_tier_level || dataTierLevel);
         setAiApiKey('');
         setDataApiKey('');
@@ -558,52 +550,43 @@ export default function WorkbookAutoBuilderModal({
     setBuildLogs([]);
 
     try {
-      const res = await fetch(`${API_BASE}/api/v2/workbooks/auto-build`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${userSession?.idToken || ''}`
-        },
-        body: JSON.stringify({
-          workbook_id: initialWorkbook?.id || '',
-          spreadsheet_id: sheetUrlOrId,
-          name: wbName,
-          exchange,
-          currency,
-          strategy_protocol: strategyProtocol,
-          sector_persona: sectorPersona,
-          wealth_sub_modes: wealthSubModes,
-          execution_mode: executionMode,
-          starting_capital: Number(startingCapital) || 5000,
-          min_price: Number(minPrice),
-          max_price: Number(maxPrice),
-          stop_loss_pct: Number(stopLossPct),
-          chandelier_atr_mult: Number(chandelierAtr),
-          take_profit_pct: Number(takeProfitPct),
-          uncapped_runner: !catchHardCeiling,
-          power_thrust_rsi_override: Boolean(powerThrustRsi),
-          max_rsi: Number(maxRsi),
-          min_conviction: Number(minConviction),
-          kelly_fraction: Number(kellyFraction),
-          max_open_positions: Number(maxOpenPositions),
-          dedicated_tickers: dedicatedTickers,
-          harvest_enabled: Boolean(harvestEnabled),
-          harvest_mode: harvestMode,
-          harvest_trigger_gain_pct: Number(harvestTriggerGainPct),
-          harvest_recovery_pct: Number(harvestRecoveryPct),
-          min_remaining_parcel_aud: 500.0,
-          catch_macd_cross: Boolean(catchMacdCross),
-          catch_chandelier_atr: Boolean(catchChandelierAtr),
-          catch_ema_break: Boolean(catchEmaBreak),
-          catch_ema_period: Number(catchEmaPeriod),
-          catch_obv_distribution: Boolean(catchObvDistribution),
-          catch_hard_ceiling: Boolean(catchHardCeiling)
-        })
+      const data = await apiClient.post('/api/v2/workbooks/auto-build', {
+        workbook_id: initialWorkbook?.id || '',
+        spreadsheet_id: sheetUrlOrId,
+        name: wbName,
+        exchange,
+        currency,
+        strategy_protocol: strategyProtocol,
+        sector_persona: sectorPersona,
+        wealth_sub_modes: wealthSubModes,
+        execution_mode: executionMode,
+        starting_capital: Number(startingCapital) || 5000,
+        min_price: Number(minPrice),
+        max_price: Number(maxPrice),
+        stop_loss_pct: Number(stopLossPct),
+        chandelier_atr_mult: Number(chandelierAtr),
+        take_profit_pct: Number(takeProfitPct),
+        uncapped_runner: !catchHardCeiling,
+        power_thrust_rsi_override: Boolean(powerThrustRsi),
+        max_rsi: Number(maxRsi),
+        min_conviction: Number(minConviction),
+        kelly_fraction: Number(kellyFraction),
+        max_open_positions: Number(maxOpenPositions),
+        dedicated_tickers: dedicatedTickers,
+        harvest_enabled: Boolean(harvestEnabled),
+        harvest_mode: harvestMode,
+        harvest_trigger_gain_pct: Number(harvestTriggerGainPct),
+        harvest_recovery_pct: Number(harvestRecoveryPct),
+        min_remaining_parcel_aud: 500.0,
+        catch_macd_cross: Boolean(catchMacdCross),
+        catch_chandelier_atr: Boolean(catchChandelierAtr),
+        catch_ema_break: Boolean(catchEmaBreak),
+        catch_ema_period: Number(catchEmaPeriod),
+        catch_obv_distribution: Boolean(catchObvDistribution),
+        catch_hard_ceiling: Boolean(catchHardCeiling)
+      }, {
+        token: userSession?.idToken
       });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.detail || 'Failed to auto-build workbook.');
-      }
 
       const steps = data.auto_build_steps || [
         '1. Global AI & Antigravity MCP Agent Linked',

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Play, TrendingUp, ShieldCheck, BarChart3, Award, AlertCircle } from 'lucide-react';
+import { apiClient } from '../lib/apiClient';
 
 const POPULAR_TICKERS = {
   ASX: [
@@ -68,19 +69,14 @@ export default function BacktestLabModal({ isOpen, onClose, defaultTicker = 'WA1
   const handleRunBacktest = async () => {
     setIsRunning(true);
     try {
-      const res = await fetch('https://asx-quant-brain.onrender.com/api/v2/backtest/run', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ticker,
-          exchange,
-          strategy,
-          lookback_years: years,
-          initial_capital: 100000.0
-        })
+      const data = await apiClient.post('/api/v2/backtest/run', {
+        ticker,
+        exchange,
+        strategy,
+        lookback_years: years,
+        initial_capital: 100000.0
       });
-      if (res.ok) {
-        const data = await res.json();
+      if (data) {
         setResults(data);
       }
     } catch (e) {

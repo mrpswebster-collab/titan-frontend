@@ -27,8 +27,8 @@ import {
 } from 'lucide-react';
 import WorkbookAutoBuilderModal from './WorkbookAutoBuilderModal';
 import HelpTooltip from './HelpTooltip';
-
-const API_BASE = 'https://asx-quant-brain.onrender.com';
+import { apiClient, getApiBase } from '../lib/apiClient';
+import { useFleetPortfolio, useSentinelStatus } from '../hooks';
 
 export default function FleetSetupView({
   userSession,
@@ -47,7 +47,9 @@ export default function FleetSetupView({
   const [workbooks, setWorkbooks] = useState([]);
   const [accessTier, setAccessTier] = useState('ISOLATED_CLIENT_ENCLAVE');
   const [selectedWorkbook, setSelectedWorkbook] = useState('ALL');
-  const [loading, setLoading] = useState(false);
+  const { data: fleetData, isLoading: fleetLoading, refetch: refetchFleet } = useFleetPortfolio(userSession?.idToken);
+  const { data: sentinelData, status: sentinelStatus, events: sentinelEvents, refetch: refetchSentinel } = useSentinelStatus();
+  const loading = fleetLoading;
 
   // Auto-builder modal
   const [isBuilderOpen, setIsBuilderOpen] = useState(false);
@@ -80,39 +82,29 @@ export default function FleetSetupView({
   const [savingCapital, setSavingCapital] = useState(false);
   const [savedNotice, setSavedNotice] = useState('');
 
-  // Fetch fleet workbooks
-  const fetchFleetData = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(`${API_BASE}/api/v2/portfolio/fleet`, {
-        headers: {
-          'Authorization': `Bearer ${userSession?.idToken || ''}`
-        }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setWorkbooks(data.workbooks || []);
-        setAccessTier(data.access_tier || 'ISOLATED_CLIENT_ENCLAVE');
-        if (data.workbooks?.length > 0 && selectedWorkbook === 'ALL' && data.access_tier !== 'SUPERADMIN_FLEET') {
-          setSelectedWorkbook(data.workbooks[0].id);
-        }
+  // Sync fleet workbooks from React Query hook
+  useEffect(() => {
+    if (fleetData) {
+      setWorkbooks(fleetData.workbooks || []);
+      setAccessTier(fleetData.access_tier || 'ISOLATED_CLIENT_ENCLAVE');
+      if (fleetData.workbooks?.length > 0 && selectedWorkbook === 'ALL' && fleetData.access_tier !== 'SUPERADMIN_FLEET') {
+        setSelectedWorkbook(fleetData.workbooks[0].id);
       }
-    } catch (e) {
-      console.warn('Fleet fetch notice:', e);
-    } finally {
-      setLoading(false);
     }
+  }, [fleetData]);
+
+  const fetchFleetData = () => {
+    refetchFleet();
   };
 
   // Fetch admin invites & allowlist
   const fetchAdminSecurityList = async () => {
     if (!userSession?.isAdmin && !userSession?.idToken) return;
     try {
-      const res = await fetch(`${API_BASE}/api/v2/admin/invite-codes`, {
-        headers: { 'Authorization': `Bearer ${userSession.idToken}` }
+      const data = await apiClient.get('/api/v2/admin/invite-codes', {
+        token: userSession.idToken
       });
-      if (res.ok) {
-        const data = await res.json();
+      if (data) {
         setInviteList(data.active_invites || []);
         setAllowlistEmails(data.allowlisted_emails || []);
       }
@@ -123,19 +115,13 @@ export default function FleetSetupView({
   const fetchMcpData = async () => {
     setMcpLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/api/v2/mcp/generate-token`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${userSession?.idToken || ''}`
-        },
-        body: JSON.stringify({
-          client_label: `${userSession?.name || 'Institutional'} Local Antigravity Agent`,
-          spreadsheet_id: userSession?.spreadsheetId || 'CLIENT-PRIMARY-NODE'
-        })
+      const data = await apiClient.post('/api/v2/mcp/generate-token', {
+        client_label: `${userSession?.name || 'Institutional'} Local Antigravity Agent`,
+        spreadsheet_id: userSession?.spreadsheetId || 'CLIENT-PRIMARY-NODE'
+      }, {
+        token: userSession?.idToken
       });
-      if (res.ok) {
-        const data = await res.json();
+      if (data) {
         setMcpTokenData(data);
       }
     } catch (err) {
@@ -145,23 +131,25 @@ export default function FleetSetupView({
     }
   };
 
-  // Fetch Agent Status
-  const fetchAgentStatus = async () => {
-    try {
-      const res = await fetch(`${API_BASE}/api/v2/agent/status`);
-      if (res.ok) {
-        const data = await res.json();
-        setAgentStatus(data);
-      }
-    } catch (err) {
-      console.warn('Agent status notice:', err);
+  // Sync Sentinel Daemon status from React Query hook
+  useEffect(() => {
+    if (sentinelData) {
+      setAgentStatus(sentinelData);
     }
+  }, [sentinelData]);
+
+  useEffect(() => {
+    if (sentinelEvents && sentinelEvents.length > 0) {
+      setAgentEvents((prev) => (prev.length === 0 ? sentinelEvents : prev));
+    }
+  }, [sentinelEvents]);
+
+  const fetchAgentStatus = () => {
+    refetchSentinel();
   };
 
   useEffect(() => {
-    fetchFleetData();
     fetchAdminSecurityList();
-    fetchAgentStatus();
     fetchMcpData();
   }, [userSession?.idToken]);
 
@@ -170,7 +158,7 @@ export default function FleetSetupView({
     if (!isStreaming) return;
     let eventSource = null;
     try {
-      eventSource = new EventSource(`${API_BASE}/api/v2/agent/stream`);
+      eventSource = new EventSource(`${getApiBase()}/api/v2/agent/stream`);
       eventSource.onmessage = (e) => {
         try {
           const parsed = JSON.parse(e.data);
@@ -188,16 +176,12 @@ export default function FleetSetupView({
   // Generate Invite
   const handleGenerateInvite = async () => {
     try {
-      const res = await fetch(`${API_BASE}/api/v2/admin/invite-codes`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${userSession?.idToken}`
-        },
-        body: JSON.stringify({ label: 'Institutional Client Invite' })
+      const data = await apiClient.post('/api/v2/admin/invite-codes', {
+        label: 'Institutional Client Invite'
+      }, {
+        token: userSession?.idToken
       });
-      if (res.ok) {
-        const data = await res.json();
+      if (data) {
         setInviteList(data.active_invites || []);
         setAdminNotice('New VIP 1-Time Invite Code successfully issued.');
         setTimeout(() => setAdminNotice(''), 4000);
@@ -212,16 +196,12 @@ export default function FleetSetupView({
     e.preventDefault();
     if (!newEmailInput.trim()) return;
     try {
-      const res = await fetch(`${API_BASE}/api/v2/admin/allowlist-email`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${userSession?.idToken}`
-        },
-        body: JSON.stringify({ email: newEmailInput.trim() })
+      const data = await apiClient.post('/api/v2/admin/allowlist-email', {
+        email: newEmailInput.trim()
+      }, {
+        token: userSession?.idToken
       });
-      if (res.ok) {
-        const data = await res.json();
+      if (data) {
         setAllowlistEmails(data.allowlisted_emails || []);
         setNewEmailInput('');
         setAdminNotice(`Pre-approved client email ${newEmailInput.trim()}!`);
@@ -238,15 +218,8 @@ export default function FleetSetupView({
     setAgentActionMsg('Executing 09:15 Pre-Market Kinematic Scan across universe...');
     try {
       const token = userSession?.idToken || userSession?.token || 'machine_internal';
-      const res = await fetch(`${API_BASE}/api/v2/agent/run-premarket`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      });
-      const data = await res.json();
-      setAgentActionMsg(`Scan Complete! Found ${data.results?.[0]?.targets_found || 0} Coiled Spring breakouts.`);
+      const data = await apiClient.post('/api/v2/agent/run-premarket', {}, { token });
+      setAgentActionMsg(`Scan Complete! Found ${data?.results?.[0]?.targets_found || 0} Coiled Spring breakouts.`);
       fetchAgentStatus();
     } catch (err) {
       setAgentActionMsg('Pre-market scan trigger failed.');
@@ -261,22 +234,14 @@ export default function FleetSetupView({
     setAgentActionMsg('Executing Staging Sandbox Dry-Run (Law 0 Sovereign Risk Verification)...');
     try {
       const token = userSession?.idToken || userSession?.token || 'machine_internal';
-      const res = await fetch(`${API_BASE}/api/v2/sandbox/simulate-trade`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          ticker: 'DRO',
-          action: 'AI BUY',
-          shares: 2000,
-          price: 1.25,
-          reason: 'Automated Coiled Spring breakout dry-run simulation'
-        })
-      });
-      const data = await res.json();
-      setAgentActionMsg(`Dry-Run Executed! Staged order simulation: ${data.status || 'SUCCESS'} (Risk Score: PASS).`);
+      const data = await apiClient.post('/api/v2/sandbox/simulate-trade', {
+        ticker: 'DRO',
+        action: 'AI BUY',
+        shares: 2000,
+        price: 1.25,
+        reason: 'Automated Coiled Spring breakout dry-run simulation'
+      }, { token });
+      setAgentActionMsg(`Dry-Run Executed! Staged order simulation: ${data?.status || 'SUCCESS'} (Risk Score: PASS).`);
       fetchAgentStatus();
     } catch (err) {
       setAgentActionMsg('Sandbox simulation dry-run failed.');
@@ -294,20 +259,15 @@ export default function FleetSetupView({
     setSavedNotice('');
 
     try {
-      await fetch(`${API_BASE}/api/v2/tenants/onboard`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${userSession?.idToken || ''}`
-        },
-        body: JSON.stringify({
-          spreadsheet_id: userSession?.spreadsheetId || 'PRIMARY-NODE',
-          portfolio_name: `${userSession?.name || 'Client'} Trading Sheet`,
-          currency: currencyInput,
-          starting_capital: num,
-          kelly_fraction: userSession?.kellyFraction || 0.50,
-          chase_limit_pct: userSession?.chaseLimitPct || 2.0
-        })
+      await apiClient.post('/api/v2/tenants/onboard', {
+        spreadsheet_id: userSession?.spreadsheetId || 'PRIMARY-NODE',
+        portfolio_name: `${userSession?.name || 'Client'} Trading Sheet`,
+        currency: currencyInput,
+        starting_capital: num,
+        kelly_fraction: userSession?.kellyFraction || 0.50,
+        chase_limit_pct: userSession?.chaseLimitPct || 2.0
+      }, {
+        token: userSession?.idToken
       });
 
       if (onUpdateSession) {
@@ -681,7 +641,7 @@ export default function FleetSetupView({
                 </span>
                 {allowlistEmails.length === 0 ? (
                   <div className="text-xs font-mono text-slate-500 italic py-2">
-                    No individual emails explicitly allowlisted yet. (Default admin email mrpswebster@gmail.com is pre-authorized).
+                    No individual emails explicitly allowlisted yet. (Institutional root is pre-authorized via app_metadata role).
                   </div>
                 ) : (
                   <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto">
@@ -781,7 +741,7 @@ export default function FleetSetupView({
                   <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900/80 border border-slate-800 text-xs font-mono">
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
                     <span className="text-slate-300">Daemon Status:</span>
-                    <strong className="text-emerald-400">{agentStatus?.status || 'ONLINE_ACTIVE'}</strong>
+                    <strong className="text-emerald-400">{agentStatus?.status || sentinelStatus || 'ONLINE_ACTIVE'}</strong>
                   </div>
                   <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900/80 border border-slate-800 text-xs font-mono">
                     <Clock className="w-3.5 h-3.5 text-cyan-400" />
@@ -907,7 +867,7 @@ export default function FleetSetupView({
                     Scoped FastMCP SSE Endpoint:
                   </label>
                   <div className="p-3 rounded-xl bg-[#05080e] border border-slate-800 text-cyan-300 break-all select-all text-xs">
-                    {mcpTokenData?.sse_endpoint || `${API_BASE}/mcp/sse?token=${userSession?.idToken || 'scoped_token'}`}
+                    {mcpTokenData?.sse_endpoint || `${getApiBase()}/mcp/sse?token=${userSession?.idToken || 'scoped_token'}`}
                   </div>
                 </div>
 
@@ -936,7 +896,7 @@ export default function FleetSetupView({
                     {JSON.stringify(mcpTokenData?.mcp_config_json || {
                       mcpServers: {
                         "titan-trader": {
-                          url: `${API_BASE}/mcp/sse?token=${userSession?.idToken || 'token'}`,
+                          url: `${getApiBase()}/mcp/sse?token=${userSession?.idToken || 'token'}`,
                           transport: "sse"
                         }
                       }
@@ -953,7 +913,7 @@ export default function FleetSetupView({
                     <button
                       type="button"
                       onClick={() => {
-                        const cmd = mcpTokenData?.cli_install_command || `agy mcp add titan-desk --url "${API_BASE}/mcp/sse?token=${userSession?.idToken || 'token'}"`;
+                        const cmd = mcpTokenData?.cli_install_command || `agy mcp add titan-desk --url "${getApiBase()}/mcp/sse?token=${userSession?.idToken || 'token'}"`;
                         navigator.clipboard.writeText(cmd);
                         setCopiedCliCmd(true);
                         setTimeout(() => setCopiedCliCmd(false), 2000);
@@ -965,7 +925,7 @@ export default function FleetSetupView({
                     </button>
                   </div>
                   <div className="p-3 rounded-xl bg-[#03060a] border border-slate-800 text-emerald-400 text-xs select-all">
-                    {mcpTokenData?.cli_install_command || `agy mcp add titan-desk --url "${API_BASE}/mcp/sse?token=${userSession?.idToken || 'token'}"`}
+                    {mcpTokenData?.cli_install_command || `agy mcp add titan-desk --url "${getApiBase()}/mcp/sse?token=${userSession?.idToken || 'token'}"`}
                   </div>
                 </div>
 

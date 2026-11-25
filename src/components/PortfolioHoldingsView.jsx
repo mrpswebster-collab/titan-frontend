@@ -22,8 +22,8 @@ import {
   SlidersHorizontal
 } from 'lucide-react';
 import SignalInceptionView, { formatVerifiedVolMult, computeDaysSince } from './SignalInceptionView';
-
-const API_BASE = 'https://asx-quant-brain.onrender.com';
+import { apiClient } from '../lib/apiClient';
+import { useFleetPortfolio } from '../hooks';
 
 // Helper: resolve Anti-Churn Shield state badge (replacing legacy tight -8% displays)
 export function resolveAntiChurnShield(pos) {
@@ -69,7 +69,7 @@ export default function PortfolioHoldingsView({
   const isAdminSession = Boolean(
     userSession?.isAdmin ||
     userSession?.role === 'SUPERADMIN' ||
-    (userSession?.email || '').toLowerCase() === 'mrpswebster@gmail.com'
+    userSession?.role === 'ADMIN'
   );
 
   const getWorkbookBadge = (wbId) => {
@@ -109,7 +109,8 @@ export default function PortfolioHoldingsView({
   const [workbooks, setWorkbooks] = useState(() => (isAdminSession ? defaultAdminWorkbooks : []));
   const [holdings, setHoldings] = useState(() => (isAdminSession ? defaultAdminHoldings : []));
   const [accessTier, setAccessTier] = useState(() => (isAdminSession ? 'SUPERADMIN_FLEET' : 'ISOLATED_CLIENT_ENCLAVE'));
-  const [loading, setLoading] = useState(true);
+  const { data: fleetData, isLoading, refetch: refetchFleet } = useFleetPortfolio(userSession?.idToken);
+  const loading = isLoading;
 
   // Touch Swipe Gesture Tracking for Mobile rolling bar
   const [touchStartX, setTouchStartX] = useState(null);
@@ -191,38 +192,24 @@ export default function PortfolioHoldingsView({
   const [savingCapital, setSavingCapital] = useState(false);
   const [savedNotice, setSavedNotice] = useState('');
 
-  const fetchFleetData = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(`${API_BASE}/api/v2/portfolio/fleet`, {
-        headers: {
-          'Authorization': `Bearer ${userSession?.idToken || ''}`
-        },
-        credentials: 'include'
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data.workbooks) && data.workbooks.length > 0) {
-          setWorkbooks(data.workbooks);
-        }
-        if (Array.isArray(data.holdings)) {
-          setHoldings(data.holdings.length > 0 || !isAdminSession ? data.holdings : defaultAdminHoldings);
-        }
-        setAccessTier(data.access_tier || (isAdminSession ? 'SUPERADMIN_FLEET' : 'ISOLATED_CLIENT_ENCLAVE'));
-        if (data.workbooks?.length > 0 && selectedWorkbook === 'ALL' && data.access_tier !== 'SUPERADMIN_FLEET') {
-          setSelectedWorkbook(data.workbooks[0].id);
-        }
-      }
-    } catch (e) {
-      console.warn('Portfolio fleet fetch notice:', e);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchFleetData();
-  }, [userSession?.idToken, userSession?.startingCapital]);
+    if (fleetData) {
+      if (Array.isArray(fleetData.workbooks) && fleetData.workbooks.length > 0) {
+        setWorkbooks(fleetData.workbooks);
+      }
+      if (Array.isArray(fleetData.holdings)) {
+        setHoldings(fleetData.holdings.length > 0 || !isAdminSession ? fleetData.holdings : defaultAdminHoldings);
+      }
+      setAccessTier(fleetData.access_tier || (isAdminSession ? 'SUPERADMIN_FLEET' : 'ISOLATED_CLIENT_ENCLAVE'));
+      if (fleetData.workbooks?.length > 0 && selectedWorkbook === 'ALL' && fleetData.access_tier !== 'SUPERADMIN_FLEET') {
+        setSelectedWorkbook(fleetData.workbooks[0].id);
+      }
+    }
+  }, [fleetData, isAdminSession]);
+
+  const fetchFleetData = () => {
+    refetchFleet();
+  };
 
   const handleSaveCustomCapital = async (overrideAmount) => {
     const num = overrideAmount !== undefined ? overrideAmount : parseFloat(String(capitalInput).replace(/[^0-9.]/g, ''));
@@ -232,20 +219,15 @@ export default function PortfolioHoldingsView({
     setSavedNotice('');
 
     try {
-      await fetch(`${API_BASE}/api/v2/tenants/onboard`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${userSession?.idToken || ''}`
-        },
-        body: JSON.stringify({
-          spreadsheet_id: userSession?.spreadsheetId || 'PRIMARY-NODE',
-          portfolio_name: `${userSession?.name || 'Client'} Trading Sheet`,
-          currency: currencyInput,
-          starting_capital: num,
-          kelly_fraction: userSession?.kellyFraction || 0.50,
-          chase_limit_pct: userSession?.chaseLimitPct || 2.0
-        })
+      await apiClient.post('/api/v2/tenants/onboard', {
+        spreadsheet_id: userSession?.spreadsheetId || 'PRIMARY-NODE',
+        portfolio_name: `${userSession?.name || 'Client'} Trading Sheet`,
+        currency: currencyInput,
+        starting_capital: num,
+        kelly_fraction: userSession?.kellyFraction || 0.50,
+        chase_limit_pct: userSession?.chaseLimitPct || 2.0
+      }, {
+        token: userSession?.idToken
       });
 
       if (onUpdateSession) {
@@ -411,6 +393,7 @@ export default function PortfolioHoldingsView({
           </div>
           <button
             type="button"
+            aria-label="Resume Engine Operations"
             onClick={handleClearAllHalts}
             className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-mono font-bold text-xs transition shrink-0 shadow-md shadow-rose-950 active:scale-95"
           >

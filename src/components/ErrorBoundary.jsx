@@ -1,22 +1,38 @@
 import React from 'react';
+import { logSecurityEvent } from '../lib/telemetry';
+import { queryClient } from '../lib/queryClient';
 
 export default class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false, error: null, errorInfo: null };
+    this.state = { hasError: false, error: null, incidentId: null };
   }
 
   static getDerivedStateFromError(error) {
-    return { hasError: true, error };
+    const incidentId = 'ERR-' + (
+      typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : Date.now().toString(36) + '-' + Math.random().toString(36).substring(2, 6)
+    );
+    return { hasError: true, error, incidentId };
   }
 
   componentDidCatch(error, errorInfo) {
     console.error('CRITICAL UI RENDER ERROR:', error, errorInfo);
-    this.setState({ errorInfo });
+    try {
+      logSecurityEvent('UI_RENDER_CRASH', {
+        incidentId: this.state.incidentId,
+        message: error?.message || String(error),
+        componentStack: errorInfo?.componentStack || ''
+      });
+    } catch (e) {}
   }
 
   handleReset = () => {
     try {
+      if (queryClient) {
+        queryClient.clear();
+      }
       localStorage.removeItem('titan_user_session');
       localStorage.setItem('titan_layout_mode', 'STANDARD');
       sessionStorage.clear();
@@ -57,10 +73,28 @@ export default class ErrorBoundary extends React.Component {
             <h1 style={{ fontSize: '20px', fontWeight: 'bold', color: '#10b981', margin: '0 0 8px 0' }}>
               TITAN Institutional Quant Enclave
             </h1>
-            <p style={{ fontSize: '13px', color: '#9ca3af', marginBottom: '20px' }}>
+            <p style={{ fontSize: '13px', color: '#9ca3af', marginBottom: '16px' }}>
               An unexpected render notice occurred. The recovery shield is active to protect your session.
             </p>
 
+            {this.state.incidentId && (
+              <div style={{
+                display: 'inline-block',
+                padding: '4px 10px',
+                marginBottom: '16px',
+                borderRadius: '6px',
+                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                border: '1px solid rgba(16, 185, 129, 0.3)',
+                color: '#34d399',
+                fontSize: '11px',
+                fontFamily: 'monospace',
+                fontWeight: '600'
+              }}>
+                Incident Reference: {this.state.incidentId}
+              </div>
+            )}
+
+            {/* Sanitized error representation: raw stack frames and file paths strictly redacted */}
             <div style={{
               backgroundColor: '#030712',
               border: '1px solid #1f2937',
@@ -74,7 +108,7 @@ export default class ErrorBoundary extends React.Component {
               marginBottom: '24px',
               maxHeight: '120px'
             }}>
-              {this.state.error?.toString() || 'Unknown render exception'}
+              {this.state.error?.message || 'Quantitative render fault occurred'}
             </div>
 
             <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>

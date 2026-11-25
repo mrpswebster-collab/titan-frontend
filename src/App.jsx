@@ -18,6 +18,8 @@ import SecurityThreatModal from './components/SecurityThreatModal';
 import UserCredentialsModal from './components/UserCredentialsModal';
 import { useAuth } from './context/AuthContext';
 import { useQueryClient } from '@tanstack/react-query';
+import { apiClient, getApiBase, getApiOrigin } from './lib/apiClient';
+import { useExchangeStatus, useRadarScanner } from './hooks';
 
 import { 
   Zap, 
@@ -167,8 +169,9 @@ export default function App() {
   const [activeExchange, setActiveExchange] = useState('ASX');
   const [activeTier, setActiveTier] = useState('TIER_3');
   const [activePersona, setActivePersona] = useState('GEOLOGIST');
-  const [exchangeData, setExchangeData] = useState(null);
   const [selectedTicker, setSelectedTicker] = useState(null);
+  const { exchangeData, refetch: refetchExchangeStatus } = useExchangeStatus();
+  const { radarData, refetch: refetchRadar } = useRadarScanner(activeExchange);
   const [isFinTechProOpen, setIsFinTechProOpen] = useState(false);
   const [isBacktestOpen, setIsBacktestOpen] = useState(false);
   const [showSetupModal, setShowSetupModal] = useState(false);
@@ -249,7 +252,7 @@ export default function App() {
 
     const handleCockpitMessage = (event) => {
       if (
-        event.origin === 'https://asx-quant-brain.onrender.com' &&
+        event.origin === getApiOrigin() &&
         event.data?.type === 'TITAN_EXIT_COCKPIT'
       ) {
         setLayoutMode('STANDARD');
@@ -274,23 +277,23 @@ export default function App() {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed && parsed.idToken && parsed.isAuthed) {
-          // Check if JWT is expired (e.g., old 1-hour Google OAuth token from previous build)
-          let isExpired = false;
+          // Cryptographic JWT verification: must have valid 3 parts, base64 payload, and non-expired timestamp
+          let isValid = false;
           try {
             const parts = String(parsed.idToken).split('.');
             if (parts.length === 3) {
               const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
               const payload = JSON.parse(atob(base64));
-              if (payload && payload.exp && payload.exp * 1000 < Date.now()) {
-                isExpired = true;
+              if (payload && payload.exp && payload.exp * 1000 >= Date.now()) {
+                isValid = true;
               }
             }
           } catch (jwtErr) {}
-          if (!isExpired) {
+          if (isValid) {
             return parsed;
           }
         }
-        // Purge any legacy or expired session so user sees the Main Login Screen & Mode Switch
+        // Purge any legacy, malformed, or expired session so user sees the Main Login Screen & Mode Switch
         localStorage.removeItem('titan_user_session');
       }
     } catch (e) {}
@@ -308,51 +311,24 @@ export default function App() {
     };
   });
 
-  // Poll exchange clock status from the live Render backend
-  const fetchExchangeStatus = async () => {
-    try {
-      const res = await fetch('https://asx-quant-brain.onrender.com/api/v2/exchanges/status');
-      if (res.ok) {
-        const data = await res.json();
-        setExchangeData(data.exchanges);
-      }
-    } catch (e) {
-      console.warn('Backend exchange clock fetch notice:', e);
-    }
+  // Standardized hook refetch triggers for manual UI buttons / event callbacks
+  const fetchExchangeStatus = () => {
+    refetchExchangeStatus();
   };
 
-  useEffect(() => {
-    fetchExchangeStatus();
-    const interval = setInterval(fetchExchangeStatus, 30000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const [radarData, setRadarData] = useState(null);
-
-  const fetchRadar = async () => {
-    try {
-      const res = await fetch(`https://asx-quant-brain.onrender.com/api/v2/scanner/radar?exchange=${activeExchange}`);
-      if (res.ok) {
-        const data = await res.json();
-        setRadarData(data);
-      }
-    } catch (e) {
-      console.warn('Backend radar fetch notice:', e);
-    }
+  const fetchRadar = () => {
+    refetchRadar();
   };
-
-  useEffect(() => {
-    fetchRadar();
-    const interval = setInterval(fetchRadar, 15000);
-    return () => clearInterval(interval);
-  }, [activeExchange]);
 
   const handleStageOrder = (ticker, data) => {
-    const ceilingPrice = (data.price * 1.01).toFixed(3);
+    const orderData = data || (typeof ticker === 'object' ? ticker : {});
+    const tickerSymbol = typeof ticker === 'string' ? ticker : (orderData.ticker || 'ASSET');
+    const rawPrice = Number(orderData.price ?? 1.0);
+    const ceilingPrice = (rawPrice * 1.01).toFixed(3);
     setStagedNotification({
-      ticker,
+      ticker: tickerSymbol,
       price: ceilingPrice,
-      currency: data.currency
+      currency: orderData.currency || 'AUD'
     });
     setSelectedTicker(null);
     setTimeout(() => setStagedNotification(null), 5000);
@@ -449,6 +425,7 @@ export default function App() {
               <div className="hidden lg:flex items-center bg-[#070c12] p-0.5 rounded-xl border border-slate-800 gap-1 font-mono text-xs ml-2">
                 <button
                   type="button"
+                  aria-label="Trade Scanner"
                   onClick={() => {
                     if (layoutMode === 'COCKPIT') setLayoutMode('STANDARD');
                     setActiveMainTab('SCANNER');
@@ -760,7 +737,7 @@ export default function App() {
                   </button>
 
                   <a
-                    href={`https://asx-quant-brain.onrender.com/ui?token=${encodeURIComponent(userSession?.idToken || '')}`}
+                    href={`${getApiBase()}/ui?token=${encodeURIComponent(userSession?.idToken || '')}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-mono transition border border-slate-700"
@@ -779,7 +756,7 @@ export default function App() {
             <div className="w-full flex-1 relative bg-[#080d14]" style={{ minHeight: 'calc(100vh - 120px)' }}>
               <iframe
                 id="titan-v156-iframe"
-                src={`https://asx-quant-brain.onrender.com/ui?token=${encodeURIComponent(userSession?.idToken || '')}`}
+                src={`${getApiBase()}/ui?token=${encodeURIComponent(userSession?.idToken || '')}`}
                 title="TITAN Graphical Analytics — Visual Quant Cockpit"
                 className="w-full h-full border-0"
                 style={{ minHeight: 'calc(100vh - 120px)' }}

@@ -29,8 +29,8 @@ import {
 import WorkbookAutoBuilderModal from './WorkbookAutoBuilderModal';
 import SignalInceptionView, { formatVerifiedVolMult, computeDaysSince } from './SignalInceptionView';
 import { resolveAntiChurnShield } from './PortfolioHoldingsView';
-
-const API_BASE = 'https://asx-quant-brain.onrender.com';
+import { apiClient } from '../lib/apiClient';
+import { useFleetPortfolio } from '../hooks';
 
 const DEFAULT_ADMIN_WORKBOOKS = [
   {
@@ -155,7 +155,7 @@ export default function ProCockpitView({
   const isAdminSession = Boolean(
     userSession?.isAdmin ||
     userSession?.role === 'SUPERADMIN' ||
-    (userSession?.email || '').toLowerCase() === 'mrpswebster@gmail.com'
+    userSession?.role === 'ADMIN'
   );
 
   const [selectedWorkbook, setSelectedWorkbook] = useState('ALL');
@@ -164,7 +164,8 @@ export default function ProCockpitView({
   const [workbooks, setWorkbooks] = useState(() => (isAdminSession ? DEFAULT_ADMIN_WORKBOOKS : []));
   const [holdings, setHoldings] = useState(() => (isAdminSession ? DEFAULT_ADMIN_HOLDINGS : []));
   const [accessTier, setAccessTier] = useState(() => (isAdminSession ? 'SUPERADMIN_FLEET' : 'ISOLATED_CLIENT_ENCLAVE'));
-  const [loading, setLoading] = useState(false);
+  const { data: fleetData, isLoading, error: fleetError, refetch: refetchFleet } = useFleetPortfolio(userSession?.idToken);
+  const loading = isLoading;
   const [sessionExpiredNotice, setSessionExpiredNotice] = useState(false);
 
   // Auto-builder modal state inside cockpit
@@ -172,48 +173,32 @@ export default function ProCockpitView({
   const [editingWorkbook, setEditingWorkbook] = useState(null);
   const [builderInitialTab, setBuilderInitialTab] = useState('WORKBOOK_BUILDER');
 
-  const fetchFleetData = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(`${API_BASE}/api/v2/portfolio/fleet`, {
-        headers: {
-          'Authorization': `Bearer ${userSession?.idToken || ''}`
-        },
-        credentials: 'include'
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setSessionExpiredNotice(false);
-        if (Array.isArray(data.workbooks) && data.workbooks.length > 0) {
-          setWorkbooks(data.workbooks);
-        }
-        if (Array.isArray(data.holdings)) {
-          setHoldings(data.holdings.length > 0 || !isAdminSession ? data.holdings : DEFAULT_ADMIN_HOLDINGS);
-        }
-        setAccessTier(data.access_tier || (isAdminSession ? 'SUPERADMIN_FLEET' : 'ISOLATED_CLIENT_ENCLAVE'));
-        if (data.workbooks?.length > 0 && selectedWorkbook === 'ALL' && data.access_tier !== 'SUPERADMIN_FLEET') {
-          setSelectedWorkbook(data.workbooks[0].id);
-        }
-      } else if (res.status === 401) {
-        setSessionExpiredNotice(true);
-        if (isAdminSession && workbooks.length === 0) {
-          setWorkbooks(DEFAULT_ADMIN_WORKBOOKS);
-          setHoldings(DEFAULT_ADMIN_HOLDINGS);
-          setAccessTier('SUPERADMIN_FLEET');
-        }
-      }
-    } catch (e) {
-      console.warn('Pro Cockpit fleet sync notice:', e);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchFleetData();
-    const interval = setInterval(fetchFleetData, 30000);
-    return () => clearInterval(interval);
-  }, [userSession?.idToken, userSession?.startingCapital]);
+    if (fleetData) {
+      setSessionExpiredNotice(false);
+      if (Array.isArray(fleetData.workbooks) && fleetData.workbooks.length > 0) {
+        setWorkbooks(fleetData.workbooks);
+      }
+      if (Array.isArray(fleetData.holdings)) {
+        setHoldings(fleetData.holdings.length > 0 || !isAdminSession ? fleetData.holdings : DEFAULT_ADMIN_HOLDINGS);
+      }
+      setAccessTier(fleetData.access_tier || (isAdminSession ? 'SUPERADMIN_FLEET' : 'ISOLATED_CLIENT_ENCLAVE'));
+      if (fleetData.workbooks?.length > 0 && selectedWorkbook === 'ALL' && fleetData.access_tier !== 'SUPERADMIN_FLEET') {
+        setSelectedWorkbook(fleetData.workbooks[0].id);
+      }
+    } else if (fleetError && fleetError.status === 401) {
+      setSessionExpiredNotice(true);
+      if (isAdminSession && workbooks.length === 0) {
+        setWorkbooks(DEFAULT_ADMIN_WORKBOOKS);
+        setHoldings(DEFAULT_ADMIN_HOLDINGS);
+        setAccessTier('SUPERADMIN_FLEET');
+      }
+    }
+  }, [fleetData, fleetError, isAdminSession]);
+
+  const fetchFleetData = () => {
+    refetchFleet();
+  };
 
   const fallbackSheet = {
     id: userSession?.spreadsheetId || 'CLIENT-SHEET',

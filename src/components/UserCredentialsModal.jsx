@@ -15,6 +15,7 @@ import {
   Sparkles,
   AlertCircle
 } from 'lucide-react';
+import { getApiHostname } from '../lib/apiClient';
 
 export default function UserCredentialsModal({ isOpen, onClose, userSession, onLogout, theme = 'dark' }) {
   if (!isOpen) return null;
@@ -22,11 +23,11 @@ export default function UserCredentialsModal({ isOpen, onClose, userSession, onL
   const isLight = theme === 'light';
   const [activeTab, setActiveTab] = useState('CREDENTIALS'); // 'CREDENTIALS' | 'MAINTENANCE' | 'ROADMAP'
 
-  const userEmail = userSession?.email || 'mrpswebster@gmail.com';
+  const userEmail = userSession?.email || 'operator@titanquant.internal';
   const userName = userSession?.name || 'Institutional Quant Operator';
   const tenantId = userSession?.tenantId || 'TITAN-PRIMARY-NODE';
   const spreadsheetId = userSession?.spreadsheetId || '1O6bH4x2U2cK_pennymines_prod';
-  const accessTier = userSession?.isAdmin || userEmail === 'mrpswebster@gmail.com' 
+  const accessTier = userSession?.isAdmin || userSession?.role === 'SUPERADMIN' || userSession?.role === 'ADMIN'
     ? 'SUPERADMIN_FLEET_CONTROLLER' 
     : 'CLIENT_ISOLATED_ENCLAVE';
 
@@ -226,7 +227,7 @@ export default function UserCredentialsModal({ isOpen, onClose, userSession, onL
                     <CheckCircle2 className="w-4 h-4" />
                     <span>99.98% Uptime</span>
                   </div>
-                  <div className="text-[10px] text-slate-400 mt-1">asx-quant-brain.onrender.com</div>
+                  <div className="text-[10px] text-slate-400 mt-1">{getApiHostname()}</div>
                 </div>
 
                 <div className="p-4 rounded-xl border border-slate-800 bg-[#0d1422]">

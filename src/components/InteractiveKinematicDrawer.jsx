@@ -19,8 +19,8 @@ import {
 import KellySizingCalculator from './KellySizingCalculator';
 import { formatVerifiedVolMult, computeDaysSince } from './SignalInceptionView';
 import { resolveAntiChurnShield } from './PortfolioHoldingsView';
-
-const API_BASE = 'https://asx-quant-brain.onrender.com';
+import { apiClient } from '../lib/apiClient';
+import { sanitizeText } from '../lib/sanitize';
 
 export default function InteractiveKinematicDrawer({
   ticker,
@@ -51,11 +51,10 @@ export default function InteractiveKinematicDrawer({
     let cancelled = false;
     const fetchAnalytics = async () => {
       try {
-        const res = await fetch(`${API_BASE}/api/ticker/${encodeURIComponent(ticker)}/analytics?limit=30`, {
-          headers: { 'Authorization': `Bearer ${userSession?.idToken || ''}` }
+        const json = await apiClient.get(`/api/ticker/${encodeURIComponent(ticker)}/analytics?limit=30`, {
+          token: userSession?.idToken
         });
-        if (!cancelled && res.ok) {
-          const json = await res.json();
+        if (!cancelled && json) {
           if (json?.opportunity_b?.is_active) {
             setOpportunityB(json.opportunity_b);
           } else {
@@ -92,16 +91,13 @@ export default function InteractiveKinematicDrawer({
       }
       setLoadingInception(true);
       try {
-        const res = await fetch(
-          `${API_BASE}/api/v2/portfolio/inception?ticker=${encodeURIComponent(ticker)}`,
+        const payload = await apiClient.get(
+          `/api/v2/portfolio/inception?ticker=${encodeURIComponent(ticker)}`,
           {
-            headers: {
-              'Authorization': `Bearer ${userSession?.idToken || ''}`
-            }
+            token: userSession?.idToken
           }
         );
-        if (!cancelled && res.ok) {
-          const payload = await res.json();
+        if (!cancelled && payload) {
           const list = Array.isArray(payload)
             ? payload
             : Array.isArray(payload?.inception)
@@ -206,13 +202,14 @@ export default function InteractiveKinematicDrawer({
     attributionTags.push({ label: '+100% Capital Recovery Harvest Reached', positive: true });
   }
 
-  const aiDossierText =
+  const rawDossierText =
     data.aiDossier ||
     data.ai_dossier ||
     data.dossier ||
     data.catalyst_summary ||
     data.catalyst ||
     null;
+  const aiDossierText = rawDossierText ? sanitizeText(rawDossierText) : null;
 
   return (
     <div className={`fixed inset-y-0 right-0 w-full max-w-lg border-l shadow-2xl z-50 overflow-y-auto flex flex-col ${
@@ -273,6 +270,7 @@ export default function InteractiveKinematicDrawer({
         </button>
         <button
           type="button"
+          aria-label="3. AI Dossier & Trade"
           onClick={() => setActiveTab('DOSSIER')}
           className={`py-2 px-2 rounded-lg font-bold transition text-center truncate ${
             activeTab === 'DOSSIER'
@@ -508,7 +506,7 @@ export default function InteractiveKinematicDrawer({
                 <div className="flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-emerald-400" />
                   <span className="text-xs font-bold font-mono uppercase tracking-wider">
-                    Ticker Lifetime Post-Mortem Card
+                    Ticker Lifetime Post-Mortem Card (Day-0 Entry vs Trajectory)
                   </span>
                 </div>
                 <span className={`text-[10px] font-mono px-2 py-0.5 rounded border font-bold ${

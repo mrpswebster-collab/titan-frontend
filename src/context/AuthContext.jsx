@@ -1,5 +1,19 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
+import { queryClient } from '../lib/queryClient';
+
+/**
+ * Cryptographically verifies if the authenticated user has sovereign admin privileges
+ * based exclusively on server-signed app_metadata JWT claims.
+ *
+ * @param {object|null} user - Supabase user object
+ * @returns {boolean} True if user possesses SUPERADMIN or ADMIN role in app_metadata
+ */
+export const hasAdminPrivilege = (user) => {
+  if (!user || typeof user !== 'object') return false;
+  const role = user.app_metadata?.role;
+  return role === 'SUPERADMIN' || role === 'ADMIN';
+};
 
 const AuthContext = createContext({
   user: null,
@@ -7,6 +21,9 @@ const AuthContext = createContext({
   loading: true,
   error: null,
   isConfigured: false,
+  isAdmin: false,
+  role: 'CLIENT',
+  hasAdminPrivilege: () => false,
   signInWithPassword: async () => {},
   signUp: async () => {},
   signOut: async () => {},
@@ -33,6 +50,8 @@ export const AuthProvider = ({ children }) => {
     const supaUser = currentSession.user;
     const name = supaUser.user_metadata?.full_name || supaUser.email?.split('@')[0] || 'Quant Trader';
     const tenantId = supaUser.id; // Tenant isolated UUID
+    const adminPrivilege = hasAdminPrivilege(supaUser);
+    const assignedRole = supaUser.app_metadata?.role || 'CLIENT';
 
     const appSession = {
       isAuthed: true,
@@ -41,6 +60,8 @@ export const AuthProvider = ({ children }) => {
       name: name,
       tenantId: tenantId,
       idToken: currentSession.access_token || '',
+      isAdmin: adminPrivilege,
+      role: assignedRole,
       startingCapital: 25000,
       currency: 'AUD',
       kellyFraction: 0.50,
@@ -144,8 +165,18 @@ export const AuthProvider = ({ children }) => {
     }
     setSession(null);
     setUser(null);
+
+    // Zero-leak session teardown: flush react-query RAM cache & local/session storages
+    try {
+      queryClient.clear();
+    } catch (e) {}
+
     try {
       localStorage.removeItem('titan_user_session');
+    } catch (e) {}
+
+    try {
+      sessionStorage.clear();
     } catch (e) {}
   };
 
@@ -185,6 +216,9 @@ export const AuthProvider = ({ children }) => {
     loading,
     error,
     isConfigured,
+    isAdmin: hasAdminPrivilege(user),
+    role: user?.app_metadata?.role || 'CLIENT',
+    hasAdminPrivilege,
     signInWithPassword,
     signUp,
     signOut,

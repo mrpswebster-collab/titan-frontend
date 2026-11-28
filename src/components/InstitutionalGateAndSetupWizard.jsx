@@ -1,6 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { 
   ShieldCheck, 
+  Shield,
+  Eye,
+  EyeOff,
+  Shuffle,
   Lock, 
   Key, 
   FileSpreadsheet, 
@@ -147,6 +151,12 @@ export default function InstitutionalGateAndSetupWizard({
   const [pinInput, setPinInput] = useState('');
   const [confirmPinInput, setConfirmPinInput] = useState('');
   const [inviteCode, setInviteCode] = useState('');
+
+  // OpSec Controls (Anti-Surveillance & Email Privacy)
+  const [showEmailPlaintext, setShowEmailPlaintext] = useState(false);
+  const [isStealthMode, setIsStealthMode] = useState(true);
+  const [isScrambled, setIsScrambled] = useState(true);
+  const [keypadDigits, setKeypadDigits] = useState(['1', '2', '3', '4', '5', '6', '7', '8', '9', '0']);
 
   // Forgot PIN Flow
   const [forgotStep, setForgotStep] = useState(1); // 1: Email, 2: OTP + New PIN
@@ -503,6 +513,35 @@ const handleCopyCode = () => {
     }
   };
 
+  // OpSec Email Masking (Conceals client/admin identity against shoulder-surfing & screen recording)
+  const maskEmail = (email) => {
+    if (!email || typeof email !== 'string') return '••••••••';
+    const parts = email.split('@');
+    if (parts.length !== 2) return '••••••••';
+    const [user, domain] = parts;
+    const maskedUser = user.length <= 2 
+      ? user[0] + '***' 
+      : user.slice(0, 2) + '••••' + user.slice(-1);
+    return `${maskedUser}@${domain}`;
+  };
+
+  // OpSec Randomized Keypad (Prevents spatial pattern recognition from remote monitors/observers)
+  const shuffleKeypad = () => {
+    const digits = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+    for (let i = digits.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [digits[i], digits[j]] = [digits[j], digits[i]];
+    }
+    setKeypadDigits(digits);
+  };
+
+  // Shuffle digits whenever transitioning into PIN screens if scrambling is enabled
+  useEffect(() => {
+    if ((signStep === 'ENTER_PIN' || signStep === 'CREATE_PIN') && isScrambled) {
+      shuffleKeypad();
+    }
+  }, [signStep]);
+
   // Helper for PIN Keypad Button clicks
   const handleKeypadPress = (val) => {
     if (val === 'CLEAR') {
@@ -517,6 +556,15 @@ const handleCopyCode = () => {
       setPinInput(prev => prev + val);
     }
   };
+
+  const currentKeypadButtons = isScrambled
+    ? [
+        keypadDigits[0], keypadDigits[1], keypadDigits[2],
+        keypadDigits[3], keypadDigits[4], keypadDigits[5],
+        keypadDigits[6], keypadDigits[7], keypadDigits[8],
+        'CLEAR', keypadDigits[9], 'BACK'
+      ]
+    : ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'CLEAR', '0', 'BACK'];
 
   // =========================================================================
   // RENDER 1: AUTOMATED SELF-SERVICE ONBOARDING & 2-POINT AUTH GATE
@@ -832,8 +880,19 @@ const handleCopyCode = () => {
                 {signStep === 'ENTER_PIN' && (
                   <form onSubmit={handlePinSubmit} className="space-y-4">
                     <div className="p-3.5 rounded-xl bg-slate-950/60 border border-emerald-800/40 text-center space-y-1">
-                      <div className="text-xs font-mono text-slate-300">
-                        Client: <strong className="text-emerald-400">{pendingUserEmail}</strong>
+                      <div className="flex items-center justify-center gap-1.5 text-xs font-mono text-slate-300">
+                        <span className="text-slate-400">Client:</span>
+                        <strong className="text-emerald-400 tracking-wide font-mono select-none">
+                          {showEmailPlaintext ? pendingUserEmail : maskEmail(pendingUserEmail)}
+                        </strong>
+                        <button
+                          type="button"
+                          onClick={() => setShowEmailPlaintext(prev => !prev)}
+                          title={showEmailPlaintext ? "Conceal email address (OpSec)" : "Reveal email address"}
+                          className="p-1 text-slate-400 hover:text-slate-200 transition rounded hover:bg-slate-800/60 focus:outline-none"
+                        >
+                          {showEmailPlaintext ? <EyeOff className="w-3.5 h-3.5 text-slate-400" /> : <Eye className="w-3.5 h-3.5 text-slate-400" />}
+                        </button>
                       </div>
                       <div className="text-[11px] font-mono text-slate-400">
                         Enter your 4-Digit Security PIN
@@ -841,15 +900,17 @@ const handleCopyCode = () => {
                     </div>
 
                     {/* PIN Visual Indicators */}
-                    <div className="flex justify-center items-center gap-3 py-3">
+                    <div className="flex justify-center items-center gap-3 py-2.5">
                       {[0, 1, 2, 3].map((idx) => {
                         const hasChar = pinInput.length > idx;
                         return (
                           <div
                             key={idx}
-                            className={`w-12 h-12 rounded-xl flex items-center justify-center border-2 transition-all ${
+                            className={`w-12 h-12 rounded-xl flex items-center justify-center border-2 transition-colors duration-150 ${
                               hasChar
-                                ? 'border-emerald-500 bg-emerald-950/40 text-emerald-400 shadow-lg shadow-emerald-500/20'
+                                ? (isStealthMode
+                                    ? 'border-emerald-600/80 bg-emerald-950/30 text-emerald-400'
+                                    : 'border-emerald-500 bg-emerald-950/40 text-emerald-400 shadow-lg shadow-emerald-500/20')
                                 : 'border-slate-800 bg-[#0a0e17] text-slate-600'
                             }`}
                           >
@@ -874,18 +935,72 @@ const handleCopyCode = () => {
                       />
                     </div>
 
-                    {/* Clickable On-Screen Numeric Keypad */}
-                    <div className="grid grid-cols-3 gap-2 max-w-[280px] mx-auto pt-2">
-                      {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'CLEAR', '0', 'BACK'].map((btn) => (
+                    {/* OpSec Anti-Surveillance Controls Toolbar */}
+                    <div className="flex items-center justify-between px-2 py-1.5 bg-slate-950/50 border border-slate-800/80 rounded-lg text-[10px] font-mono text-slate-400 max-w-[280px] mx-auto">
+                      <div className="flex items-center gap-1.5">
                         <button
-                          key={btn}
+                          type="button"
+                          onClick={() => setIsStealthMode(prev => !prev)}
+                          title="Stealth Mode: Suppresses button lighting and active bounce to prevent remote monitor / shoulder surveillance"
+                          className={`px-1.5 py-0.5 rounded transition flex items-center gap-1 ${
+                            isStealthMode 
+                              ? 'bg-emerald-950/70 text-emerald-300 border border-emerald-800/70' 
+                              : 'bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200'
+                          }`}
+                        >
+                          <Shield className="w-2.5 h-2.5" />
+                          <span>Stealth: {isStealthMode ? 'ON' : 'OFF'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = !isScrambled;
+                            setIsScrambled(next);
+                            if (next) shuffleKeypad();
+                          }}
+                          title="Scramble Keypad: Randomizes button positions to prevent spatial coordinate tracking from remote monitors"
+                          className={`px-1.5 py-0.5 rounded transition flex items-center gap-1 ${
+                            isScrambled 
+                              ? 'bg-cyan-950/70 text-cyan-300 border border-cyan-800/70' 
+                              : 'bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200'
+                          }`}
+                        >
+                          <Shuffle className="w-2.5 h-2.5" />
+                          <span>{isScrambled ? 'Random' : 'Fixed'}</span>
+                        </button>
+                      </div>
+                      {isScrambled && (
+                        <button
+                          type="button"
+                          onClick={shuffleKeypad}
+                          title="Re-randomize keypad digit positions"
+                          className="px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-cyan-300 border border-slate-800 transition flex items-center gap-1"
+                        >
+                          <RefreshCw className="w-2.5 h-2.5" />
+                          <span>Shuffle</span>
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Clickable On-Screen Numeric Keypad */}
+                    <div className="grid grid-cols-3 gap-2 max-w-[280px] mx-auto pt-1">
+                      {currentKeypadButtons.map((btn, bIdx) => (
+                        <button
+                          key={`${btn}-${bIdx}`}
                           type="button"
                           onClick={() => handleKeypadPress(btn)}
-                          className="py-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 text-sm font-mono font-bold text-slate-200 transition-all active:scale-95"
+                          className={`py-2.5 rounded-xl border text-sm font-mono font-bold select-none ${
+                            isStealthMode
+                              ? 'bg-[#0b101b] border-slate-800/80 text-slate-300 hover:border-slate-700 active:bg-[#0b101b] active:text-slate-300 active:scale-100 transition-none shadow-none'
+                              : 'bg-slate-900/90 hover:bg-slate-800 border-slate-800 text-slate-200 transition-all active:scale-95'
+                          }`}
                         >
                           {btn === 'CLEAR' ? 'C' : btn === 'BACK' ? '⌫' : btn}
                         </button>
                       ))}
+                    </div>
+                    <div className="text-center text-[10px] font-mono text-slate-500">
+                      {isStealthMode ? '🛡️ Zero-flash stealth active · Physical keyboard supported' : 'Standard keypad response'}
                     </div>
 
                     <div className="flex items-center gap-2 pt-2">
@@ -930,8 +1045,19 @@ const handleCopyCode = () => {
                 {signStep === 'CREATE_PIN' && (
                   <form onSubmit={handlePinSubmit} className="space-y-4">
                     <div className="p-3.5 rounded-xl bg-slate-950/60 border border-emerald-800/40 text-center space-y-1">
-                      <div className="text-xs font-mono text-slate-300">
-                        Client: <strong className="text-emerald-400">{pendingUserEmail}</strong>
+                      <div className="flex items-center justify-center gap-1.5 text-xs font-mono text-slate-300">
+                        <span className="text-slate-400">Client:</span>
+                        <strong className="text-emerald-400 tracking-wide font-mono select-none">
+                          {showEmailPlaintext ? pendingUserEmail : maskEmail(pendingUserEmail)}
+                        </strong>
+                        <button
+                          type="button"
+                          onClick={() => setShowEmailPlaintext(prev => !prev)}
+                          title={showEmailPlaintext ? "Conceal email address (OpSec)" : "Reveal email address"}
+                          className="p-1 text-slate-400 hover:text-slate-200 transition rounded hover:bg-slate-800/60 focus:outline-none"
+                        >
+                          {showEmailPlaintext ? <EyeOff className="w-3.5 h-3.5 text-slate-400" /> : <Eye className="w-3.5 h-3.5 text-slate-400" />}
+                        </button>
                       </div>
                       <div className="text-[11px] font-mono text-slate-400">
                         Choose your 4-Digit Security PIN
@@ -939,15 +1065,17 @@ const handleCopyCode = () => {
                     </div>
 
                     {/* PIN Visual Indicators */}
-                    <div className="flex justify-center items-center gap-3 py-3">
+                    <div className="flex justify-center items-center gap-3 py-2.5">
                       {[0, 1, 2, 3].map((idx) => {
                         const hasChar = pinInput.length > idx;
                         return (
                           <div
                             key={idx}
-                            className={`w-12 h-12 rounded-xl flex items-center justify-center border-2 transition-all ${
+                            className={`w-12 h-12 rounded-xl flex items-center justify-center border-2 transition-colors duration-150 ${
                               hasChar
-                                ? 'border-emerald-500 bg-emerald-950/40 text-emerald-400 shadow-lg shadow-emerald-500/20'
+                                ? (isStealthMode
+                                    ? 'border-emerald-600/80 bg-emerald-950/30 text-emerald-400'
+                                    : 'border-emerald-500 bg-emerald-950/40 text-emerald-400 shadow-lg shadow-emerald-500/20')
                                 : 'border-slate-800 bg-[#0a0e17] text-slate-600'
                             }`}
                           >
@@ -972,18 +1100,72 @@ const handleCopyCode = () => {
                       />
                     </div>
 
-                    {/* Numeric Keypad */}
-                    <div className="grid grid-cols-3 gap-2 max-w-[280px] mx-auto pt-2">
-                      {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'CLEAR', '0', 'BACK'].map((btn) => (
+                    {/* OpSec Anti-Surveillance Controls Toolbar */}
+                    <div className="flex items-center justify-between px-2 py-1.5 bg-slate-950/50 border border-slate-800/80 rounded-lg text-[10px] font-mono text-slate-400 max-w-[280px] mx-auto">
+                      <div className="flex items-center gap-1.5">
                         <button
-                          key={btn}
+                          type="button"
+                          onClick={() => setIsStealthMode(prev => !prev)}
+                          title="Stealth Mode: Suppresses button lighting and active bounce to prevent remote monitor / shoulder surveillance"
+                          className={`px-1.5 py-0.5 rounded transition flex items-center gap-1 ${
+                            isStealthMode 
+                              ? 'bg-emerald-950/70 text-emerald-300 border border-emerald-800/70' 
+                              : 'bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200'
+                          }`}
+                        >
+                          <Shield className="w-2.5 h-2.5" />
+                          <span>Stealth: {isStealthMode ? 'ON' : 'OFF'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = !isScrambled;
+                            setIsScrambled(next);
+                            if (next) shuffleKeypad();
+                          }}
+                          title="Scramble Keypad: Randomizes button positions to prevent spatial coordinate tracking from remote monitors"
+                          className={`px-1.5 py-0.5 rounded transition flex items-center gap-1 ${
+                            isScrambled 
+                              ? 'bg-cyan-950/70 text-cyan-300 border border-cyan-800/70' 
+                              : 'bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200'
+                          }`}
+                        >
+                          <Shuffle className="w-2.5 h-2.5" />
+                          <span>{isScrambled ? 'Random' : 'Fixed'}</span>
+                        </button>
+                      </div>
+                      {isScrambled && (
+                        <button
+                          type="button"
+                          onClick={shuffleKeypad}
+                          title="Re-randomize keypad digit positions"
+                          className="px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-cyan-300 border border-slate-800 transition flex items-center gap-1"
+                        >
+                          <RefreshCw className="w-2.5 h-2.5" />
+                          <span>Shuffle</span>
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Clickable On-Screen Numeric Keypad */}
+                    <div className="grid grid-cols-3 gap-2 max-w-[280px] mx-auto pt-1">
+                      {currentKeypadButtons.map((btn, bIdx) => (
+                        <button
+                          key={`${btn}-${bIdx}`}
                           type="button"
                           onClick={() => handleKeypadPress(btn)}
-                          className="py-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 text-sm font-mono font-bold text-slate-200 transition-all active:scale-95"
+                          className={`py-2.5 rounded-xl border text-sm font-mono font-bold select-none ${
+                            isStealthMode
+                              ? 'bg-[#0b101b] border-slate-800/80 text-slate-300 hover:border-slate-700 active:bg-[#0b101b] active:text-slate-300 active:scale-100 transition-none shadow-none'
+                              : 'bg-slate-900/90 hover:bg-slate-800 border-slate-800 text-slate-200 transition-all active:scale-95'
+                          }`}
                         >
                           {btn === 'CLEAR' ? 'C' : btn === 'BACK' ? '⌫' : btn}
                         </button>
                       ))}
+                    </div>
+                    <div className="text-center text-[10px] font-mono text-slate-500">
+                      {isStealthMode ? '🛡️ Zero-flash stealth active · Physical keyboard supported' : 'Standard keypad response'}
                     </div>
 
                     <div className="flex items-center gap-2 pt-2">

@@ -7,6 +7,7 @@ import FinTechProSuiteModal from './components/FinTechProSuiteModal';
 import BacktestLabModal from './components/BacktestLabModal';
 import PortfolioHoldingsView from './components/PortfolioHoldingsView';
 import AIAnalystTerminalView from './components/AIAnalystTerminalView';
+import AICopilotView from './components/AICopilotView';
 import InstitutionalGateAndSetupWizard from './components/InstitutionalGateAndSetupWizard';
 import WorkbookAutoBuilderModal from './components/WorkbookAutoBuilderModal';
 import ProCockpitView from './components/ProCockpitView';
@@ -44,7 +45,8 @@ import {
   Key,
   Database,
   Smartphone,
-  Monitor
+  Monitor,
+  Bot
 } from 'lucide-react';
 
 const MOCK_TICKERS = {
@@ -493,6 +495,23 @@ export default function App() {
                 >
                   <Cpu className="w-3.5 h-3.5" />
                   <span>AI Terminal</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (layoutMode === 'COCKPIT') setLayoutMode('STANDARD');
+                    setActiveMainTab('AI_COPILOT');
+                  }}
+                  className={`px-3 py-1.5 rounded-lg font-bold transition flex items-center gap-1.5 ${
+                    layoutMode !== 'COCKPIT' && activeMainTab === 'AI_COPILOT'
+                      ? 'bg-cyan-500 text-slate-950 shadow-sm'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                  title="Open TITAN AI Copilot Command Desk"
+                >
+                  <Bot className="w-3.5 h-3.5 text-cyan-400" />
+                  <span>AI Copilot</span>
                 </button>
 
                 <button
@@ -1176,6 +1195,24 @@ export default function App() {
         />
       )}
 
+      {/* TAB 4: AI COPILOT */}
+      {activeMainTab === 'AI_COPILOT' && (
+        <AICopilotView
+          userSession={userSession}
+          activeExchange={activeExchange}
+          theme={theme}
+          onStageFromAI={(t) => {
+            setSelectedTicker({
+              ticker: t,
+              name: t,
+              price: 14.50,
+              conviction: 'C:9',
+              currency: 'AUD'
+            });
+          }}
+        />
+      )}
+
         </>
       )}
 
@@ -1183,7 +1220,7 @@ export default function App() {
       <div className={`${isMobileMode ? 'block' : 'sm:hidden'} fixed bottom-0 left-0 right-0 z-40 border-t px-2 py-1.5 backdrop-blur-md shadow-2xl ${
         isLight ? 'bg-white/95 border-slate-200' : 'bg-[#090e17]/95 border-slate-800'
       }`}>
-        <div className="max-w-2xl mx-auto grid grid-cols-5 gap-1.5 font-mono text-[10px] sm:text-xs">
+        <div className="max-w-2xl mx-auto grid grid-cols-6 gap-1 font-mono text-[9px] sm:text-xs">
           <button
             type="button"
             onClick={() => {
@@ -1230,6 +1267,22 @@ export default function App() {
           >
             <Cpu className="w-4 h-4 mb-0.5" />
             <span>Analytics</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (layoutMode === 'COCKPIT') setLayoutMode('MOBILE');
+              setActiveMainTab('AI_COPILOT');
+            }}
+            className={`flex flex-col items-center justify-center py-1.5 rounded-xl font-bold transition ${
+              layoutMode !== 'COCKPIT' && activeMainTab === 'AI_COPILOT'
+                ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/40'
+                : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <Bot className="w-4 h-4 mb-0.5" />
+            <span>Copilot</span>
           </button>
 
           <button

@@ -64,7 +64,7 @@ export default function UniversalTierSelector({ activeTier, onSelectTier, active
   ];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-3">
+    <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 py-3">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         {TIERS.map((tier) => {
           const Icon = tier.icon;

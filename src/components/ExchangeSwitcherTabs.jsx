@@ -43,7 +43,7 @@ export default function ExchangeSwitcherTabs({ activeExchange, onSelectExchange,
     <div className={`px-4 py-3 border-b transition-colors duration-200 ${
       isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-[#111827] border-slate-800'
     }`}>
-      <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="w-full max-w-[1920px] mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
         {/* Exchange Selector Tabs */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0 scrollbar-none">
           <span className={`text-xs font-bold mr-1 uppercase tracking-wider ${

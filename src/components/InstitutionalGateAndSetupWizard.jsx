@@ -643,9 +643,9 @@ const handleCopyCode = () => {
                 >
                   <Monitor className={`w-4 h-4 mt-0.5 shrink-0 ${!isMobileSelected ? 'text-emerald-400' : 'text-slate-500'}`} />
                   <div>
-                    <div className="font-bold text-xs">🖥️ Full Webpage Mode</div>
+                    <div className="font-bold text-xs">🖥️ Full PC Widescreen Mode</div>
                     <div className="text-[10px] text-slate-400 mt-0.5 leading-snug">
-                      Complete Enclave, Google Sheets Auto-Builder &amp; Pro Cockpit
+                      Optimized for PC &amp; Laptop Screens (Widescreen Radar, Enclave, Copilot &amp; Pro Cockpit)
                     </div>
                   </div>
                 </button>
@@ -663,7 +663,7 @@ const handleCopyCode = () => {
                   <div>
                     <div className="font-bold text-xs">📱 Mobile Phone Mode</div>
                     <div className="text-[10px] text-slate-400 mt-0.5 leading-snug">
-                      Limited Display: Strictly Analytics &amp; Trade Screens Only
+                      Compact Single-Column View for Smartphones Only
                     </div>
                   </div>
                 </button>

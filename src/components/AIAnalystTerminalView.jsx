@@ -221,7 +221,7 @@ export default function AIAnalystTerminalView({
   const textMuted = isLight ? 'text-slate-500' : 'text-slate-400';
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-6 space-y-6">
+    <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       
       {/* 1. Header & Configuration Card */}
       <div className={`rounded-2xl border p-5 sm:p-6 shadow-xl transition-all ${cardBg}`}>
@@ -236,7 +236,7 @@ export default function AIAnalystTerminalView({
                   TITAN AI Sector Intelligence Terminal
                 </h2>
                 <span className="text-[10px] font-mono bg-purple-500/15 text-purple-300 px-2 py-0.5 rounded-full border border-purple-500/30 font-bold">
-                  Gemini 2.0 Cascade
+                  Gemini 2.5 Cascade
                 </span>
               </div>
               <p className={`text-xs mt-0.5 ${textMuted}`}>

@@ -373,7 +373,7 @@ export default function PortfolioHoldingsView({
     <div
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="max-w-7xl mx-auto px-4 py-6 space-y-6"
+      className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6"
     >
       {/* 1. Emergency Stopped Workbooks Sentinel Status Bar */}
       {hasHaltedWorkbooks ? (

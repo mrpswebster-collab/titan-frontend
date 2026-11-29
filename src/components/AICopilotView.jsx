@@ -266,7 +266,7 @@ export default function AICopilotView({
   };
 
   return (
-    <div className={`space-y-4 max-w-7xl mx-auto p-2 sm:p-4 font-sans ${isLight ? 'text-slate-900' : 'text-slate-100'}`}>
+    <div className={`space-y-4 w-full max-w-[1920px] mx-auto px-2 sm:px-6 lg:px-8 py-4 font-sans ${isLight ? 'text-slate-900' : 'text-slate-100'}`}>
       
       {/* Top Banner Ribbon */}
       <div className={`p-3 sm:p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3 shadow-lg ${
@@ -313,7 +313,7 @@ export default function AICopilotView({
         {/* Left 2 Columns: Chat Stream & Input */}
         <div className={`lg:col-span-2 flex flex-col rounded-2xl border overflow-hidden shadow-xl ${
           isLight ? 'bg-white border-slate-200' : 'bg-[#090f1e] border-slate-800'
-        }`} style={{ height: '620px' }}>
+        }`} style={{ height: 'calc(100vh - 220px)', minHeight: '640px' }}>
           
           {/* Header */}
           <div className={`px-4 py-3 border-b flex items-center justify-between ${

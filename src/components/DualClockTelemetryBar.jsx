@@ -126,7 +126,7 @@ export default function DualClockTelemetryBar({
 
   return (
     <div className="w-full bg-[#111827]/95 backdrop-blur border-b border-slate-800 px-4 py-2 text-xs text-slate-300">
-      <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div className="w-full max-w-[1920px] mx-auto px-2 sm:px-4 flex flex-wrap items-center justify-between gap-3">
         {/* Left: User Local Time */}
         <div className="flex items-center gap-2 flex-wrap py-0.5">
           <div className="flex items-center gap-1.5 text-emerald-400 font-medium text-xs">

@@ -1066,16 +1066,16 @@ export default function AICopilotView({
             </div>
             <div className="space-y-1.5 text-[11px] font-mono">
               <div className="flex justify-between text-slate-400">
-                <span>Priority 1:</span>
-                <span className="text-cyan-300 font-bold">gemini-2.0-flash</span>
+                <span>Priority 1 (Primary):</span>
+                <span className="text-cyan-300 font-bold">gemini-2.5-flash</span>
               </div>
               <div className="flex justify-between text-slate-400">
-                <span>Priority 2 (429 Failover):</span>
-                <span className="text-slate-300">gpt-4o-mini</span>
+                <span>Priority 2 (High-Volume Lite):</span>
+                <span className="text-slate-300">gemini-3.5-flash-lite</span>
               </div>
               <div className="flex justify-between text-slate-400">
-                <span>Priority 3 (Backup):</span>
-                <span className="text-slate-300">deepseek-chat</span>
+                <span>Priority 3 (Deep Synthesis Pro):</span>
+                <span className="text-slate-300">gemini-2.5-pro</span>
               </div>
               <div className="flex justify-between text-slate-400">
                 <span>5-Year Veto Test:</span>

@@ -711,6 +711,20 @@ export default function App() {
                 <span>Start Trading Runway (4-Step)</span>
               </button>
 
+              {/* AI Copilot Quick Jump Button (Cockpit Sub-Bar) */}
+              <button
+                type="button"
+                onClick={() => {
+                  setLayoutMode('STANDARD');
+                  setActiveMainTab('AI_COPILOT');
+                }}
+                className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-xs font-mono font-bold shadow-sm transition"
+                title="Open TITAN AI Copilot Command Desk"
+              >
+                <Bot className="w-3.5 h-3.5 text-cyan-400" />
+                <span>AI Copilot</span>
+              </button>
+
               {/* Cockpit Mode Toggle (Graphical View vs High-Density React Grid) */}
               <div className="bg-[#080d14] p-0.5 rounded-lg border border-slate-800 flex items-center text-[11px] font-mono">
                 <button

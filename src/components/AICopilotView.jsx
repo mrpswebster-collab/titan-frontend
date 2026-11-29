@@ -35,7 +35,7 @@ export default function AICopilotView({
   const [isProcessing, setIsProcessing] = useState(false);
   const [selectedTickerOverride, setSelectedTickerOverride] = useState('ASX:BHP');
   const [breakerHalted, setBreakerHalted] = useState(false);
-  const [selectedModel, setSelectedModel] = useState('gemini-2.0-flash');
+  const [selectedModel, setSelectedModel] = useState('gemini-2.5-flash');
 
   // Messages log
   const [messages, setMessages] = useState([

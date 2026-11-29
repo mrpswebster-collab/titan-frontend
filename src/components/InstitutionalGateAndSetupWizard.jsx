@@ -291,7 +291,10 @@ export default function InstitutionalGateAndSetupWizard({
         setSignStep('CREATE_PIN');
       }
     } catch (err) {
-      setAuthError(err.message || 'Authentication failed. Please verify your credentials.');
+      const errMsg = (err.message === 'Failed to fetch')
+        ? 'Backend connection timeout or CORS rejection. Please check server status.'
+        : (err.message || 'Authentication failed. Please verify your credentials.');
+      setAuthError(errMsg);
     } finally {
       setIsAuthenticating(false);
     }
@@ -344,7 +347,10 @@ export default function InstitutionalGateAndSetupWizard({
         hasCompletedSetup: Boolean(u.has_completed_setup || u.is_admin)
       });
     } catch (err) {
-      setAuthError(err.message || 'Authentication failed. Please check your credentials.');
+      const errMsg = (err.message === 'Failed to fetch')
+        ? 'Backend connection timeout or CORS rejection. Please check server status.'
+        : (err.message || 'Authentication failed. Please check your credentials.');
+      setAuthError(errMsg);
     } finally {
       setIsAuthenticating(false);
     }

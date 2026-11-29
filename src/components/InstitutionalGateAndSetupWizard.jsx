@@ -69,8 +69,8 @@ export default function InstitutionalGateAndSetupWizard({
   layoutMode = 'STANDARD',
   onSelectLayoutMode
 }) {
-  // Navigation Tabs: 'SUPABASE' | 'SIGN_IN' | 'INVITE' | 'FORGOT_PIN'
-  const [authTab, setAuthTab] = useState('SUPABASE');
+  // Navigation Tabs: 'SIGN_IN' (Google SSO + PIN) | 'SUPABASE' | 'INVITE' | 'FORGOT_PIN'
+  const [authTab, setAuthTab] = useState('SIGN_IN');
 
   // Supabase Auth Integration
   const { signInWithPassword, signUp, isConfigured: isSupaConfigured } = useAuth();
@@ -136,8 +136,13 @@ export default function InstitutionalGateAndSetupWizard({
   };
 
   // Gate & Config State
-  const [googleClientId, setGoogleClientId] = useState('');
-  const [turnstileSiteKey, setTurnstileSiteKey] = useState('');
+  const DEFAULT_GOOGLE_CLIENT_ID = '668225955513-pll64p6bvncq99vsuopv0hioi7bt5r7d.apps.googleusercontent.com';
+  const [googleClientId, setGoogleClientId] = useState(
+    (typeof import.meta !== 'undefined' && import.meta.env?.VITE_GOOGLE_CLIENT_ID) || DEFAULT_GOOGLE_CLIENT_ID
+  );
+  const [turnstileSiteKey, setTurnstileSiteKey] = useState(
+    (typeof import.meta !== 'undefined' && import.meta.env?.VITE_TURNSTILE_SITE_KEY) || '1x00000000000000000000AA'
+  );
   const [authError, setAuthError] = useState('');
   const [authSuccessMsg, setAuthSuccessMsg] = useState('');
   const [isAuthenticating, setIsAuthenticating] = useState(false);
@@ -221,29 +226,37 @@ export default function InstitutionalGateAndSetupWizard({
 
     const initGoogleGsi = () => {
       if (window.google?.accounts?.id && googleBtnRef.current) {
-        window.google.accounts.id.initialize({
-          client_id: googleClientId,
-          callback: handleGoogleCredentialResponse,
-          auto_select: false
-        });
-        window.google.accounts.id.renderButton(googleBtnRef.current, {
-          theme: 'filled_black',
-          size: 'large',
-          width: 340,
-          text: 'signin_with',
-          shape: 'pill'
-        });
+        try {
+          window.google.accounts.id.initialize({
+            client_id: googleClientId,
+            callback: handleGoogleCredentialResponse,
+            auto_select: false
+          });
+          googleBtnRef.current.innerHTML = '';
+          window.google.accounts.id.renderButton(googleBtnRef.current, {
+            theme: 'filled_black',
+            size: 'large',
+            width: 340,
+            text: 'signin_with',
+            shape: 'pill'
+          });
+        } catch (e) {
+          console.error('Failed to initialize Google GSI button:', e);
+        }
       }
     };
 
-    const timer = setInterval(() => {
-      if (window.google?.accounts?.id) {
-        clearInterval(timer);
-        initGoogleGsi();
-      }
-    }, 200);
-
-    return () => clearInterval(timer);
+    if (window.google?.accounts?.id) {
+      initGoogleGsi();
+    } else {
+      const timer = setInterval(() => {
+        if (window.google?.accounts?.id) {
+          clearInterval(timer);
+          initGoogleGsi();
+        }
+      }, 150);
+      return () => clearInterval(timer);
+    }
   }, [googleClientId, userSession?.isAuthed, showSetupModalOnly, authTab, signStep, inviteCode]);
 
   // Handler: Google OAuth Callback
@@ -665,23 +678,6 @@ const handleCopyCode = () => {
               <button
                 type="button"
                 onClick={() => {
-                  setAuthTab('SUPABASE');
-                  setAuthError('');
-                  setAuthSuccessMsg('');
-                }}
-                className={`py-2 px-1.5 rounded-lg font-bold flex items-center justify-center gap-1.5 transition-all ${
-                  authTab === 'SUPABASE'
-                    ? 'bg-emerald-500 text-black shadow-md'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <Database className="w-3.5 h-3.5" />
-                <span>Supabase</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
                   setAuthTab('SIGN_IN');
                   setSignStep('GOOGLE_AUTH');
                   setAuthError('');
@@ -695,6 +691,23 @@ const handleCopyCode = () => {
               >
                 <Lock className="w-3.5 h-3.5" />
                 <span>Google SSO</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthTab('SUPABASE');
+                  setAuthError('');
+                  setAuthSuccessMsg('');
+                }}
+                className={`py-2 px-1.5 rounded-lg font-bold flex items-center justify-center gap-1.5 transition-all ${
+                  authTab === 'SUPABASE'
+                    ? 'bg-emerald-500 text-black shadow-md'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Database className="w-3.5 h-3.5" />
+                <span>Supabase</span>
               </button>
 
               <button

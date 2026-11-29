@@ -133,9 +133,9 @@ const DEFAULT_COMMANDS = [
       },
       {
         id: 'cmd-slippage',
-        label: '🚦 Verify Pre-Trade 2% Slippage Cap & Parcel Protection (Rule 24)',
-        query: 'Audit pre-trade marketable limit orders against Rule 24 2% chase limit (signal_price * 1.02).',
-        badge: 'Rule 24'
+        label: '🚦 Verify Adaptive ATR Chase Collar & Rule 24 Slippage Shield',
+        query: 'Audit pre-trade marketable limit orders against Rule 23/74 Adaptive ATR Chase Collar (1.0% to 3.5% cap).',
+        badge: 'Rule 23/74'
       }
     ]
   }
@@ -548,18 +548,18 @@ export default function AICopilotView({
             { label: 'Cgroups Status', value: 'Zero OOM Kill Signals' }
           ]
         }]);
-      } else if (lower.includes('slippage') || lower.includes('rule 24')) {
+      } else if (lower.includes('slippage') || lower.includes('rule 24') || lower.includes('collar') || lower.includes('chase') || lower.includes('adaptive')) {
         setMessages(prev => [...prev, {
           id: String(Date.now() + 1),
           sender: 'copilot',
           timestamp: new Date().toLocaleTimeString(),
-          title: 'Rule 24: 2% Slippage Cap & Parcel Protection Collar',
-          badge: 'Pre-Trade Collar Active',
-          content: 'Market orders on small-cap stocks are strictly prohibited. All orders executed via Marketable Limit Orders capped at signal_price * 1.02 (maximum 2% chase limit). Parcel floors enforced at $500 minimum.',
+          title: 'Rule 23/74: Adaptive ATR Chase Collar & Rule 24 Slippage Shield',
+          badge: 'Dynamic Volatility Scaling Active',
+          content: 'One-size-fits-all 2% caps are upgraded to Adaptive ATR Scaling: clamp(0.40 * ATR_pct, 1.0%, 3.5%). Low-beta blue chips (BHP) tighten to 1.0% to prevent overpaying, while high-beta runners (PLS) expand to 2.2%–2.5% for liquidity breathing room. Hard sovereign ceiling clamped at 3.5% maximum.',
           metrics: [
-            { label: 'Max Chase Collar', value: 'Price * 1.02 (+2.0% Cap)' },
-            { label: 'Market Orders', value: 'STRICTLY PROHIBITED' },
-            { label: 'Min Parcel Floor', value: '$500 AUD / ASX Rules' },
+            { label: 'Blue Chips (BHP)', value: '1.0% Min Floor' },
+            { label: 'Runners (PLS)', value: '2.2% - 2.5% Adaptive' },
+            { label: 'Sovereign Ceiling', value: '3.5% Hard Cap' },
             { label: 'Execution Mode', value: 'Marketable Limit Only' }
           ]
         }]);

@@ -155,4 +155,13 @@ Spreadsheet headers and database payload arrays MUST align strictly to this 18-c
 
 ### 48. AI Copilot Frontend Tab Architecture
 * **Direct FastMCP Bridge:** The AI Copilot tab in the Titan Frontend communicates directly with FastMCP tools (`get_radar_targets`, `get_portfolio_health`, `apply_manual_override`, `verify_exit_safety`).
-* **Sovereign Risk Integrity:** Copilot manual overrides cannot bypass Law 0 sovereign stop-loss enforcement, Fractional Kelly position sizing, or the Rule 24 2% marketable limit collar (`limit <= price * 1.02`).
+* **Sovereign Risk Integrity:** Copilot manual overrides cannot bypass Law 0 sovereign stop-loss enforcement, Fractional Kelly position sizing, or the Rule 23/74 Adaptive ATR marketable limit collar (`limit <= price * (1.0 + clamp(0.40 * ATR_pct, 0.010, 0.035))`).
+
+### 49. Adaptive ATR-Based Chase Collar Law (Rule 23/74 Evolution & Rule 24)
+* **Dynamic Volatility Scaling:** Replaces rigid, static 2.0% chase collars with an asset-specific tolerance derived from 20-day historical ATR:
+  $$\text{Chase Tolerance} = \text{clamp}\left(0.40 \times \frac{\text{ATR}_{14}}{\text{Price}}, \; 1.0\%, \; 3.5\%\right)$$
+* **Tier-Adaptive Optimization:**
+  * **Low-Beta Blue Chips (Tier 1):** Tightened to **1.0%** floor (prevents overpaying on assets like `BHP` where a 2% move represents > 1 day's total range).
+  * **High-Beta Momentum Runners (Tier 2):** Dynamically expands to **2.2% – 2.5%** (e.g., `PLS` at ~2.32%), granting coiled breakouts sufficient breathing room through opening auction liquidity without false rejections.
+  * **Hard Sovereign Ceiling:** Hard-clamped to **3.5%** maximum ceiling, ensuring runaway market chase is permanently outlawed even on volatile microcaps. Falls back safely to default 2.0% if ATR is missing or invalid.
+* **Execution Gate Enforcement:** `validate_law_zero_execution` in `law_zero_gatekeeper.py` and `calculate_marketable_limit_price` in `order_execution.py` strictly enforce this dynamic cap on all `AI BUY` and manual override executions.

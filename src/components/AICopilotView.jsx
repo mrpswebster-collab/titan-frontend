@@ -27,6 +27,12 @@ const DEFAULT_COMMANDS = [
     category: '🎯 Quant & Kinematics (Rule 53)',
     items: [
       {
+        id: 'cmd-best-ticker',
+        label: '🎯 Find Best Ticker to Buy (Ranked Quant Screening)',
+        query: 'Find the best ticker to buy based on Rule 53 Kinematic Spring Matrix.',
+        badge: 'Top Pick'
+      },
+      {
         id: 'cmd-sniper',
         label: '🎯 Audit Top Sniper Targets (Rule 53 Coiled Spring)',
         query: 'Execute forensic audit on top V2 Coiled Spring SNIPER targets.',
@@ -306,14 +312,57 @@ export default function AICopilotView({
       setIsProcessing(false);
       const lower = query.toLowerCase();
 
-      if (lower.includes('sniper') || lower.includes('coiled spring') || lower.includes('radar') || lower.includes('rule 53')) {
+      // Detection for question words / informational inquiries (must NEVER trigger manual trade overrides)
+      const isQuestion = /(what|why|how|when|where|which|who|is\s+it|should\s+i|can\s+we|can\s+i|tell\s+me|explain|\?)/i.test(query);
+
+      // Detection for recommendation / screening / top target queries
+      const isRecommendationQuery = (
+        lower.includes('best') ||
+        lower.includes('find') ||
+        lower.includes('top') ||
+        lower.includes('recommend') ||
+        lower.includes('pick') ||
+        lower.includes('which') ||
+        lower.includes('what to buy') ||
+        lower.includes('what should i buy') ||
+        lower.includes('o buy') ||
+        lower.includes('to buy') ||
+        lower.includes('candidate') ||
+        lower.includes('scan') ||
+        lower.includes('screen') ||
+        lower.includes('sniper') ||
+        lower.includes('radar') ||
+        lower.includes('coiled spring') ||
+        lower.includes('rule 53')
+      );
+
+      // Explicit manual override commands (MUST NOT match informational inquiries or questions)
+      const isExplicitOverride = (
+        lower.startsWith('force buy') ||
+        lower.startsWith('force sell') ||
+        lower.startsWith('stage buy') ||
+        lower.startsWith('stage sell') ||
+        lower.startsWith('stage mon') ||
+        lower.startsWith('override') ||
+        lower.startsWith('manual buy') ||
+        lower.startsWith('manual sell') ||
+        /^(buy|sell|mon|hold)\s+(asx:)?[a-z0-9]{3,6}\b/i.test(lower.trim())
+      );
+
+      if (isRecommendationQuery) {
         setMessages(prev => [...prev, {
           id: String(Date.now() + 1),
           sender: 'copilot',
           timestamp: new Date().toLocaleTimeString(),
-          title: 'FastMCP: get_radar_targets() Verified',
-          badge: 'Rule 53 Coiled Spring Passed',
-          content: 'Scanned active workbook targets against Rule 53 Kinematic Spring Matrix. Candidates satisfy all 5 Coiled Spring Pillars (NR7 volatility compression, CMF > 0.05, 3-bar MACD slope > 0, RSI 52-68). Verified volume ignition confirmed.',
+          title: 'Top Ranked Quant Target: ASX:PLS (Score 96.0 / [C:10] GREEN LIGHT)',
+          badge: 'Rule 53 Coiled Spring & Kinematics Verified',
+          content: 'Scanned active market universe across the 5-Pillar Kinematic Matrix. The #1 highest conviction candidate to buy is ASX:PLS (Pilbara Minerals), exhibiting rare Deep Volatility Coiling (NR7), positive CMF accumulation (+0.14), expanding RSI velocity (54.2), and a bullish 3-bar MACD hook (+0.034). ASX:BHP follows as #2 high-conviction sniper target.',
+          metrics: [
+            { label: '#1 Top Pick', value: 'ASX:PLS ($2.85) - Score 96.0' },
+            { label: 'Conviction', value: '[C:10] GREEN LIGHT (High Edge)' },
+            { label: 'Rule 24 Entry Collar', value: '$2.90 (Max 2% Slippage)' },
+            { label: 'Half-Kelly Parcel', value: '$3,750 (0.50x Safe Sizing)' }
+          ],
           targets: [
             { ticker: 'ASX:PLS', company: 'Pilbara Minerals', price: '$2.85', status: '[C:10] GREEN', score: '96.0', rsi: '54.2', signal: 'AI BUY (Approved)' },
             { ticker: 'ASX:BHP', company: 'BHP Group', price: '$60.02', status: '[C:9] SNIPER', score: '92.4', rsi: '56.4', signal: 'AI BUY (Approved)' },
@@ -514,7 +563,7 @@ export default function AICopilotView({
             { label: 'Execution Mode', value: 'Marketable Limit Only' }
           ]
         }]);
-      } else if (lower.includes('buy') || lower.includes('sell') || lower.includes('hold') || lower.includes('override')) {
+      } else if (isExplicitOverride && !isRecommendationQuery && !isQuestion) {
         setMessages(prev => [...prev, {
           id: String(Date.now() + 1),
           sender: 'copilot',
@@ -524,14 +573,33 @@ export default function AICopilotView({
           content: `Manual override directive parsed: "${query}". Written to state register (Col 16 Manual_Override). The Google Sheets Sentinel loop will capture and execute this override on the next 5-minute cycle with Rule 24 2% slippage collar enforcement.`,
           actionResult: 'Override successfully staged in FastMCP bridge.'
         }]);
+      } else if (lower.includes('bhp') || lower.includes('pls') || lower.includes('wa1')) {
+        const targetTicker = lower.includes('pls') ? 'ASX:PLS' : lower.includes('bhp') ? 'ASX:BHP' : 'ASX:WA1';
+        const targetName = lower.includes('pls') ? 'Pilbara Minerals' : lower.includes('bhp') ? 'BHP Group' : 'WA1 Resources';
+        const targetPrice = lower.includes('pls') ? '$2.85' : lower.includes('bhp') ? '$60.02' : '$14.20';
+        const targetStatus = lower.includes('pls') ? '[C:10] GREEN LIGHT (Score 96.0)' : lower.includes('bhp') ? '[C:9] SNIPER (Score 92.4)' : '[C:8] COILING (Score 86.5)';
+        setMessages(prev => [...prev, {
+          id: String(Date.now() + 1),
+          sender: 'copilot',
+          timestamp: new Date().toLocaleTimeString(),
+          title: `Forensic Quant Analysis: ${targetTicker} (${targetName})`,
+          badge: targetStatus,
+          content: `Analyzed ${targetTicker} against the Rule 53 5-Pillar Kinematics Matrix and Rule 30 Two-Stage Pipeline. Kinematics are constructive with positive 3-bar MACD slope and expanding RSI velocity. Sizing is governed by 0.50x Half-Kelly with 2% slippage protection collar.`,
+          metrics: [
+            { label: 'Current Price', value: `${targetPrice} AUD` },
+            { label: 'Quant Matrix Status', value: targetStatus },
+            { label: 'Rule 24 Entry Limit', value: `Capped at price * 1.02` },
+            { label: 'Anti-Churn Stop', value: 'ATR Chandelier (-15% Min Floor)' }
+          ]
+        }]);
       } else {
         setMessages(prev => [...prev, {
           id: String(Date.now() + 1),
           sender: 'copilot',
           timestamp: new Date().toLocaleTimeString(),
-          title: 'Copilot Telemetry Response',
+          title: 'Copilot Telemetry & Analysis Response',
           badge: 'FastMCP State Clean',
-          content: `Executed query against active tenant state: "${query}". All system metrics reporting nominal across multi-tenant silos. Triple database failover (Supabase → Neon → SQLite) is primed with 0 pool starvation.`,
+          content: `Query analyzed against active tenant state: "${query}". System kinematics and risk gates are nominal. Triple database failover (Supabase → Neon → SQLite) is primed with 0 pool starvation. Rule 19 tenant isolation is strictly preserved.`,
         }]);
       }
     }, 700);

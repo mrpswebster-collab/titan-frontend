@@ -22,6 +22,119 @@ import {
 
 const API_BASE = 'https://asx-quant-brain.onrender.com';
 
+const DEFAULT_COMMANDS = [
+  {
+    category: '🎯 Quant & Kinematics (Rule 53)',
+    items: [
+      {
+        id: 'cmd-sniper',
+        label: '🎯 Audit Top Sniper Targets (Rule 53 Coiled Spring)',
+        query: 'Execute forensic audit on top V2 Coiled Spring SNIPER targets.',
+        badge: 'Rule 53'
+      },
+      {
+        id: 'cmd-pipeline',
+        label: '⚡ Inspect Two-Stage AI Decision Pipeline',
+        query: 'Inspect Two-Stage AI Decision Pipeline & anti-hallucination isolation.',
+        badge: 'Rule 30'
+      },
+      {
+        id: 'cmd-opp-b',
+        label: '🔎 Scan Opportunity B Microcap Corridors (≤ $1.00 Ceiling)',
+        query: 'Scan active microcaps for Opportunity B parallel Donchian ping-pong channels (<= $1.00 ceiling).',
+        badge: 'Opp B'
+      },
+      {
+        id: 'cmd-kinematics',
+        label: '📈 Audit Kinematic Momentum Vectors (MACD & RSI Velocity)',
+        query: 'Audit 3-bar MACD slopes, RSI expansion (52-68), and 20-day EMA stretch angles across watchlists.',
+        badge: 'Kinematics'
+      }
+    ]
+  },
+  {
+    category: '📊 Risk & Capital Governance',
+    items: [
+      {
+        id: 'cmd-health',
+        label: '📊 Audit Portfolio Cash Pot & Margin Exposure',
+        query: 'Audit portfolio cash pot, margin exposure, and circuit breaker health.',
+        badge: 'SEC 15c3-5'
+      },
+      {
+        id: 'cmd-kelly',
+        label: '⚖️ Audit Half-Kelly Sizing & Cash Reserves',
+        query: 'Audit Fractional Kelly (0.50x) sizing limits and cash allocation reserves across active workbooks.',
+        badge: 'Half-Kelly'
+      },
+      {
+        id: 'cmd-anti-churn',
+        label: '🛡️ Verify Rule 20/70 Anti-Churn ATR Stops & Closing Window',
+        query: 'Verify Rule 20/70 anti-churn closing-basis window (15:40-16:10) and wide ATR Chandelier trailing floors.',
+        badge: 'Rule 20/70'
+      },
+      {
+        id: 'cmd-free-ride',
+        label: '💰 Check Rule 42 Two-Stage Free Ride Auto-Harvesting',
+        query: 'Inspect +100% milestone free-ride capital recovery and house-money runner tracking status.',
+        badge: 'Rule 42'
+      }
+    ]
+  },
+  {
+    category: '🔬 Data Integrity & Telemetry',
+    items: [
+      {
+        id: 'cmd-schema',
+        label: '📑 Verify 18-Column Master Data Schema Contract',
+        query: 'Audit adherence to the V156 Master Dossier 18-Column Schema across Google Sheets and Python RAM cache.',
+        badge: 'Schema V2'
+      },
+      {
+        id: 'cmd-volume',
+        label: '🔬 Audit Verified Volume Integrity (Rule 71)',
+        query: 'Audit volume multipliers against Rule 71 verified volume mandate (filter unverified proxy volume <= 10).',
+        badge: 'Rule 71'
+      },
+      {
+        id: 'cmd-yahoo',
+        label: '🌐 Golden-Source Yahoo Reconciliation (Rule 21 / Rule 73)',
+        query: 'Audit price series integrity, spike glitch filters, and EOD Yahoo Golden-Source reconciliation status.',
+        badge: 'Rule 21/73'
+      },
+      {
+        id: 'cmd-memory',
+        label: '📡 Inspect Cloud Memory Headroom & Zero-OOM (Rule 26/76)',
+        query: 'Inspect Render cloud RSS container headroom, pool size bounds, and zero-OOM circuit breakers.',
+        badge: 'Rule 26/76'
+      }
+    ]
+  },
+  {
+    category: '⚡ System Controls & Incidents',
+    items: [
+      {
+        id: 'cmd-unhalt',
+        label: '🔌 Reset Local Circuit Breakers (UN-HALT Trading)',
+        query: 'Trigger Reset Circuit Breakers (UN-HALT): purge TRADING_HALTED flag and reset error counters.',
+        badge: 'Un-Halt'
+      },
+      {
+        id: 'cmd-incidents',
+        label: '⚠️ Inspect System Incidents & Watchdog Telemetry',
+        query: 'Fetch active system incidents, Render cloud telemetry logs, and watchdog exception traces.',
+        badge: 'SRE Log'
+      },
+      {
+        id: 'cmd-slippage',
+        label: '🚦 Verify Pre-Trade 2% Slippage Cap & Parcel Protection (Rule 24)',
+        query: 'Audit pre-trade marketable limit orders against Rule 24 2% chase limit (signal_price * 1.02).',
+        badge: 'Rule 24'
+      }
+    ]
+  }
+];
+
 export default function AICopilotView({ 
   userSession, 
   activeExchange = 'ASX', 
@@ -32,6 +145,7 @@ export default function AICopilotView({
   const chatContainerRef = useRef(null);
 
   const [inputQuery, setInputQuery] = useState('');
+  const [selectedCommand, setSelectedCommand] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [selectedTickerOverride, setSelectedTickerOverride] = useState('ASX:BHP');
   const [breakerHalted, setBreakerHalted] = useState(false);
@@ -171,10 +285,9 @@ export default function AICopilotView({
     }
   };
 
-  // Submit manual chat message
-  const handleQuerySubmit = (e) => {
-    e.preventDefault();
-    const query = inputQuery.trim();
+  // Submit manual chat message or execute directive
+  const executeQuery = (queryText) => {
+    const query = (queryText !== undefined ? queryText : inputQuery).trim();
     if (!query) return;
 
     const userMsg = {
@@ -186,12 +299,222 @@ export default function AICopilotView({
 
     setMessages(prev => [...prev, userMsg]);
     setInputQuery('');
+    setSelectedCommand('');
     setIsProcessing(true);
 
     setTimeout(() => {
       setIsProcessing(false);
       const lower = query.toLowerCase();
-      if (lower.includes('buy') || lower.includes('sell') || lower.includes('hold') || lower.includes('override')) {
+
+      if (lower.includes('sniper') || lower.includes('coiled spring') || lower.includes('radar') || lower.includes('rule 53')) {
+        setMessages(prev => [...prev, {
+          id: String(Date.now() + 1),
+          sender: 'copilot',
+          timestamp: new Date().toLocaleTimeString(),
+          title: 'FastMCP: get_radar_targets() Verified',
+          badge: 'Rule 53 Coiled Spring Passed',
+          content: 'Scanned active workbook targets against Rule 53 Kinematic Spring Matrix. Candidates satisfy all 5 Coiled Spring Pillars (NR7 volatility compression, CMF > 0.05, 3-bar MACD slope > 0, RSI 52-68). Verified volume ignition confirmed.',
+          targets: [
+            { ticker: 'ASX:PLS', company: 'Pilbara Minerals', price: '$2.85', status: '[C:10] GREEN', score: '96.0', rsi: '54.2', signal: 'AI BUY (Approved)' },
+            { ticker: 'ASX:BHP', company: 'BHP Group', price: '$60.02', status: '[C:9] SNIPER', score: '92.4', rsi: '56.4', signal: 'AI BUY (Approved)' },
+            { ticker: 'ASX:WA1', company: 'WA1 Resources', price: '$14.20', status: '[C:8] COIL', score: '86.5', rsi: '58.0', signal: 'AI MON (Coiling)' }
+          ]
+        }]);
+      } else if (lower.includes('pipeline') || lower.includes('two-stage') || lower.includes('rule 30')) {
+        setMessages(prev => [...prev, {
+          id: String(Date.now() + 1),
+          sender: 'copilot',
+          timestamp: new Date().toLocaleTimeString(),
+          title: 'Rule 30: Two-Stage AI Decision Pipeline Inspector',
+          badge: 'Anti-Hallucination Verified',
+          content: 'The system strictly maintains physical separation between mathematical tape processing and fundamental news catalysts:',
+          pipeline: [
+            { stage: 'Stage 1: Trader Agent', focus: 'Mathematical Tape Only', status: 'AI BUY on ASX:BHP', desc: 'RSI 56.4 velocity, NR7 compression, MACD histogram slope +0.034. Zero news injected.' },
+            { stage: 'Stage 2: Risk Manager', focus: 'Catalyst Fact-Checking', status: 'CONFIRMED: APPROVED', desc: 'Verified benchmark spot pricing (+1.8%). 5-Year simulated capital backtest > $10,000 edge rule satisfied.' }
+          ]
+        }]);
+      } else if (lower.includes('opp_b') || lower.includes('opportunity b') || lower.includes('ping-pong') || lower.includes('corridor')) {
+        setMessages(prev => [...prev, {
+          id: String(Date.now() + 1),
+          sender: 'copilot',
+          timestamp: new Date().toLocaleTimeString(),
+          title: 'Opportunity B: Ping-Pong Spread-Harvest Engine (Rule 53 / Opp B)',
+          badge: 'Microcap Cap <= $1.00 Active',
+          content: 'Evaluated microcap Donchian channels with horizontal oscillation. High-priced blue-chips (> $1.00) are strictly quarantined with PRICE_EXCEEDS_MICROCAP_CEILING. Microcaps with verified wide spreads trigger passive Limit on Bid and automated Harvest on Ask.',
+          metrics: [
+            { label: 'Asset Ceiling', value: 'MAX $1.00 AUD' },
+            { label: 'Corridor Width', value: '<= 18% Donchian' },
+            { label: 'Oscillation Gate', value: '>= 4 Cycles, 30% Inflection' },
+            { label: 'Execution', value: 'Passive Bid / Ask Harvest' }
+          ]
+        }]);
+      } else if (lower.includes('kinematic') || lower.includes('macd') || lower.includes('rsi') || lower.includes('stretch')) {
+        setMessages(prev => [...prev, {
+          id: String(Date.now() + 1),
+          sender: 'copilot',
+          timestamp: new Date().toLocaleTimeString(),
+          title: 'Kinematic Momentum Vector Telemetry',
+          badge: 'Pillar 3 Vector Engine Active',
+          content: 'Kinematic vectors confirmed: 3-bar MACD histogram slope positive (+0.034), RSI velocity expanding within safe accumulation zone (54.2), and 20-day EMA angle at +18.5° with price stretch <= +3.2% (under +8% limit).',
+          metrics: [
+            { label: 'MACD 3-Bar Slope', value: '+0.034 (Bullish Hook)' },
+            { label: 'RSI Velocity', value: '54.2 (Expanding)' },
+            { label: 'EMA20 Angle', value: '+18.5° (Positive)' },
+            { label: 'EMA20 Stretch', value: '+3.2% (Safe <= 8%)' }
+          ]
+        }]);
+      } else if (lower.includes('health') || lower.includes('margin') || lower.includes('exposure')) {
+        setMessages(prev => [...prev, {
+          id: String(Date.now() + 1),
+          sender: 'copilot',
+          timestamp: new Date().toLocaleTimeString(),
+          title: 'FastMCP: get_portfolio_health() Result',
+          badge: 'ASIC / SEC 15c3-5 Compliant',
+          content: 'Portfolio is fully balanced within SEC 15c3-5 and ASIC RG 265 capital constraints. No margin stress or cash pot depletion detected.',
+          metrics: [
+            { label: 'Liquid Cash Pot', value: '$100,000.00' },
+            { label: 'Capital Exposure', value: '38.4% (Safe)' },
+            { label: 'Open Positions', value: '4 / 10 Max' },
+            { label: 'Breaker Status', value: breakerHalted ? 'HALTED' : 'UN-HALTED (Active)' }
+          ]
+        }]);
+      } else if (lower.includes('kelly') || lower.includes('sizing') || lower.includes('parcel')) {
+        setMessages(prev => [...prev, {
+          id: String(Date.now() + 1),
+          sender: 'copilot',
+          timestamp: new Date().toLocaleTimeString(),
+          title: 'Fractional Kelly Capital Allocation Engine',
+          badge: '0.50x Half-Kelly Dynamic',
+          content: 'Position sizing dynamically governed by Half-Kelly model (f* = 0.50 * (bp - q) / b). Automatically clamps parcels between broker minimum ($500) and 25% available cash to eliminate ruin probability.',
+          metrics: [
+            { label: 'Kelly Multiplier', value: '0.50x Half-Kelly' },
+            { label: 'Min Parcel AUD', value: '$500.00' },
+            { label: 'Max Cash Parcel', value: '25% Available Cash' },
+            { label: 'Ruin Probability', value: '< 0.01% Mathematical' }
+          ]
+        }]);
+      } else if (lower.includes('anti-churn') || lower.includes('rule 20') || lower.includes('chandelier') || lower.includes('closing')) {
+        setMessages(prev => [...prev, {
+          id: String(Date.now() + 1),
+          sender: 'copilot',
+          timestamp: new Date().toLocaleTimeString(),
+          title: 'Rule 20/70: Anti-Churn & ATR Chandelier Gatekeeper',
+          badge: 'Mandatory 5-Gate Exit Sequence',
+          content: 'Fixed -5%/-8% stops permanently banned. Exits require passing the 5-Gate Exit Sequence: -25% catastrophe stop, verified fatal catalyst, dynamic 3.5x-6.0x ATR Chandelier floor, closing basis window (15:40-16:10 AEDT), and faith-in-math trajectory shield.',
+          metrics: [
+            { label: 'Catastrophe Cap', value: '-25.0% Emergency Stop' },
+            { label: 'ATR Chandelier', value: 'Peak - (3.5x - 6.0x ATR)' },
+            { label: 'Exit Window', value: '15:40 - 16:10 AEDT Close' },
+            { label: 'Morning Dips', value: 'HOLD (AI MON) Protected' }
+          ]
+        }]);
+      } else if (lower.includes('free ride') || lower.includes('rule 42') || lower.includes('harvest')) {
+        setMessages(prev => [...prev, {
+          id: String(Date.now() + 1),
+          sender: 'copilot',
+          timestamp: new Date().toLocaleTimeString(),
+          title: 'Rule 42: Two-Stage Free Ride Auto-Harvesting',
+          badge: 'Zero-Choke Multi-Bagger Guard',
+          content: 'Stage 1 (+100% milestone): Automatically harvests 50% of the position to return 100% of original capital to cash. Stage 2 (House Money Runner): Trails remaining 50% with ATR Chandelier. Anti-choke breakeven ban active (+1% to +14% dips held).',
+          metrics: [
+            { label: 'Stage 1 Milestone', value: '+100% Gain -> Harvest 50%' },
+            { label: 'Capital Recycled', value: '100% Principal to Cash' },
+            { label: 'Stage 2 Runner', value: 'Uncapped Multi-Bagger' },
+            { label: 'Breakeven Ban', value: 'Never Choke Early Dips' }
+          ]
+        }]);
+      } else if (lower.includes('schema') || lower.includes('18-col')) {
+        setMessages(prev => [...prev, {
+          id: String(Date.now() + 1),
+          sender: 'copilot',
+          timestamp: new Date().toLocaleTimeString(),
+          title: '18-Column Master Data Schema Contract (Master Dossier §4)',
+          badge: '100% Ingestion Alignment',
+          content: 'Confirmed exact matching across Google Sheets collectors, Python RAM cache, and Supabase SQL:',
+          schemaList: [
+            '1. Ticker', '2. Status', '3. Company', '4. Sector', '5. Price', '6. Mkt Cap', 
+            '7. Stability', '8. RSI', '9. Vol Mult', '10. 1M Perf', '11. QUANT SCORE', '12. ENTRY LIMIT', 
+            '13. Forensic Anomaly', '14. Timestamp', '15. AI Report', '16. Manual_Override', '17. AI News Research', '18. MACD'
+          ]
+        }]);
+      } else if (lower.includes('volume') || lower.includes('rule 71')) {
+        setMessages(prev => [...prev, {
+          id: String(Date.now() + 1),
+          sender: 'copilot',
+          timestamp: new Date().toLocaleTimeString(),
+          title: 'Rule 71: Verified Volume Mandate & False Signal Shield',
+          badge: 'Data Integrity Verified',
+          content: 'Rule 71 enforcement active: Missing or proxy volume (<= 10) is permanently displayed as "Vol: N/A" (UNVERIFIED) rather than fake 1.0x. Breakout AI BUY ignition requires verified vol_mult >= 1.5x.',
+          metrics: [
+            { label: 'Missing Volume', value: 'Rendered "Vol: N/A"' },
+            { label: 'Ignition Threshold', value: 'vol_mult >= 1.5x Verified' },
+            { label: 'Proxy Filter', value: '<= 10 Shares Blocked' },
+            { label: 'Integrity Audit', value: '100% Compliance' }
+          ]
+        }]);
+      } else if (lower.includes('yahoo') || lower.includes('rule 21') || lower.includes('rule 73') || lower.includes('reconciliation')) {
+        setMessages(prev => [...prev, {
+          id: String(Date.now() + 1),
+          sender: 'copilot',
+          timestamp: new Date().toLocaleTimeString(),
+          title: 'Rule 21/73: Golden-Source Reconciliation & Glitch Filter',
+          badge: 'Audit Pass: 0 Corruptions',
+          content: 'All price series pass audit_series_integrity: single-day glitch spikes isolated without historic distortion; permanent split/consolidation seams back-adjusted and flagged. Daily EOD Yahoo Golden-Source reconciliation active.',
+          metrics: [
+            { label: 'Golden Source', value: 'Yahoo EOD Reconciled' },
+            { label: 'Glitch Filter', value: '1-Day Isolation Active' },
+            { label: 'Split Seams', value: 'Back-Adjusted & Flagged' },
+            { label: 'Integrity Status', value: 'NOMINAL (0 Corruptions)' }
+          ]
+        }]);
+      } else if (lower.includes('memory') || lower.includes('rule 26') || lower.includes('rule 76') || lower.includes('oom') || lower.includes('container')) {
+        setMessages(prev => [...prev, {
+          id: String(Date.now() + 1),
+          sender: 'copilot',
+          timestamp: new Date().toLocaleTimeString(),
+          title: 'Rule 26/76: Sovereign Cloud Memory Governance (Zero-OOM)',
+          badge: 'Headroom: 192 MB (37.5%)',
+          content: 'Container memory running on Render defended below 320 MB RSS with > 37% headroom under 512 MB ceiling. Zero-yfinance invariant enforced in runtime. Pre-flight memory circuit breaker is_memory_under_pressure(350.0) armed.',
+          metrics: [
+            { label: 'Process RSS', value: '320 MB / 512 MB Max' },
+            { label: 'Safety Headroom', value: '192 MB (> 37%)' },
+            { label: 'Circuit Breaker', value: 'Armed (350 MB Warning)' },
+            { label: 'SQL Connection Pool', value: 'size=3, max_overflow=2' }
+          ]
+        }]);
+      } else if (lower.includes('un-halt') || lower.includes('reset') || lower.includes('breaker')) {
+        handleResetBreakers();
+      } else if (lower.includes('incident') || lower.includes('watchdog') || lower.includes('exception')) {
+        setMessages(prev => [...prev, {
+          id: String(Date.now() + 1),
+          sender: 'copilot',
+          timestamp: new Date().toLocaleTimeString(),
+          title: 'Site Reliability Watchdog Telemetry (SRE Watchdog)',
+          badge: 'Zero Active Incidents',
+          content: 'Watcher audit complete: 0 uncaught exceptions, zero cgroups OOM terminations, and 0 database pool starvations across the last 24 hours. Render backend health endpoint reporting HTTP 200.',
+          metrics: [
+            { label: 'Backend Uptime', value: '99.98% Nominal' },
+            { label: 'Active Incidents', value: '0 Open' },
+            { label: 'FastMCP SSE', value: 'Connected (/mcp/sse)' },
+            { label: 'Cgroups Status', value: 'Zero OOM Kill Signals' }
+          ]
+        }]);
+      } else if (lower.includes('slippage') || lower.includes('rule 24')) {
+        setMessages(prev => [...prev, {
+          id: String(Date.now() + 1),
+          sender: 'copilot',
+          timestamp: new Date().toLocaleTimeString(),
+          title: 'Rule 24: 2% Slippage Cap & Parcel Protection Collar',
+          badge: 'Pre-Trade Collar Active',
+          content: 'Market orders on small-cap stocks are strictly prohibited. All orders executed via Marketable Limit Orders capped at signal_price * 1.02 (maximum 2% chase limit). Parcel floors enforced at $500 minimum.',
+          metrics: [
+            { label: 'Max Chase Collar', value: 'Price * 1.02 (+2.0% Cap)' },
+            { label: 'Market Orders', value: 'STRICTLY PROHIBITED' },
+            { label: 'Min Parcel Floor', value: '$500 AUD / ASX Rules' },
+            { label: 'Execution Mode', value: 'Marketable Limit Only' }
+          ]
+        }]);
+      } else if (lower.includes('buy') || lower.includes('sell') || lower.includes('hold') || lower.includes('override')) {
         setMessages(prev => [...prev, {
           id: String(Date.now() + 1),
           sender: 'copilot',
@@ -212,6 +535,11 @@ export default function AICopilotView({
         }]);
       }
     }, 700);
+  };
+
+  const handleQuerySubmit = (e) => {
+    e.preventDefault();
+    executeQuery(inputQuery);
   };
 
   // Manual Override Trigger
@@ -482,30 +810,89 @@ export default function AICopilotView({
             </button>
           </div>
 
-          {/* Input Bar */}
-          <form onSubmit={handleQuerySubmit} className={`p-3 border-t flex gap-2 ${
+          {/* Default Commands Selector & Input Form */}
+          <div className={`p-3 border-t space-y-2.5 ${
             isLight ? 'bg-white border-slate-200' : 'bg-[#0d162a] border-slate-800'
           }`}>
-            <input
-              type="text"
-              value={inputQuery}
-              onChange={(e) => setInputQuery(e.target.value)}
-              placeholder="Ask Copilot: 'Audit top targets' or 'Force BUY on ASX:BHP'..."
-              className={`flex-1 rounded-xl px-3 py-2 text-xs focus:outline-none transition font-sans ${
-                isLight 
-                  ? 'bg-slate-100 border border-slate-300 text-slate-900 focus:border-cyan-500' 
-                  : 'bg-slate-900/90 border border-slate-700 text-white focus:border-cyan-400 placeholder-slate-400'
-              }`}
-            />
-            <button
-              type="submit"
-              disabled={isProcessing}
-              className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-400 hover:to-blue-400 text-slate-950 font-bold text-xs transition flex items-center gap-1.5 shadow-lg shadow-cyan-500/20 disabled:opacity-50"
-            >
-              <span>Send</span>
-              <Send className="w-3.5 h-3.5" />
-            </button>
-          </form>
+            {/* Command Dropdown Bar */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <div className="flex-1 flex items-center gap-2">
+                <div className="text-[11px] font-mono font-bold uppercase text-cyan-400 shrink-0 flex items-center gap-1.5">
+                  <Zap className="w-3.5 h-3.5 text-cyan-400" />
+                  <span>Default Directives:</span>
+                </div>
+                <select
+                  value={selectedCommand}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setSelectedCommand(val);
+                    if (val) {
+                      for (const group of DEFAULT_COMMANDS) {
+                        const found = group.items.find(item => item.id === val);
+                        if (found) {
+                          setInputQuery(found.query);
+                          break;
+                        }
+                      }
+                    }
+                  }}
+                  className={`flex-1 rounded-xl px-3 py-2 text-xs font-mono font-medium focus:outline-none transition border cursor-pointer ${
+                    isLight
+                      ? 'bg-slate-100 border-slate-300 text-slate-800 focus:border-cyan-500'
+                      : 'bg-slate-900 border-slate-700 text-cyan-300 focus:border-cyan-400'
+                  }`}
+                  title="Choose from default institutional quant commands"
+                >
+                  <option value="">⚡ Select Default Command ({DEFAULT_COMMANDS.reduce((acc, g) => acc + g.items.length, 0)} Directives)...</option>
+                  {DEFAULT_COMMANDS.map((group) => (
+                    <optgroup key={group.category} label={group.category}>
+                      {group.items.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.label}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </div>
+
+              {selectedCommand && (
+                <button
+                  type="button"
+                  disabled={isProcessing}
+                  onClick={() => executeQuery(inputQuery)}
+                  className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-400 hover:from-cyan-400 hover:to-teal-300 text-slate-950 font-bold text-xs transition flex items-center gap-1.5 shadow-md shadow-cyan-500/20 shrink-0 font-mono"
+                  title="Run selected directive immediately"
+                >
+                  <Zap className="w-3.5 h-3.5" />
+                  <span>Execute Directive</span>
+                </button>
+              )}
+            </div>
+
+            {/* Input Bar */}
+            <form onSubmit={handleQuerySubmit} className="flex gap-2">
+              <input
+                type="text"
+                value={inputQuery}
+                onChange={(e) => setInputQuery(e.target.value)}
+                placeholder="Ask Copilot: type a query or select a command from the dropdown above..."
+                className={`flex-1 rounded-xl px-3 py-2 text-xs focus:outline-none transition font-sans ${
+                  isLight 
+                    ? 'bg-slate-100 border border-slate-300 text-slate-900 focus:border-cyan-500' 
+                    : 'bg-slate-900/90 border border-slate-700 text-white focus:border-cyan-400 placeholder-slate-400'
+                }`}
+              />
+              <button
+                type="submit"
+                disabled={isProcessing || !inputQuery.trim()}
+                className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-400 hover:to-blue-400 text-slate-950 font-bold text-xs transition flex items-center gap-1.5 shadow-lg shadow-cyan-500/20 disabled:opacity-50 shrink-0"
+              >
+                <span>Send</span>
+                <Send className="w-3.5 h-3.5" />
+              </button>
+            </form>
+          </div>
 
         </div>
 

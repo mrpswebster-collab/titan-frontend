@@ -28,6 +28,8 @@ export function useRadarScanner(exchange) {
     counts,
     tiers,
     isLoading: query.isLoading,
+    isFetching: query.isFetching,
+    dataUpdatedAt: query.dataUpdatedAt,
     error: query.error,
     refetch: query.refetch,
   };

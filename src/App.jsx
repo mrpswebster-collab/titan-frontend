@@ -173,7 +173,34 @@ export default function App() {
   const [activePersona, setActivePersona] = useState('GEOLOGIST');
   const [selectedTicker, setSelectedTicker] = useState(null);
   const { exchangeData, refetch: refetchExchangeStatus } = useExchangeStatus();
-  const { radarData, refetch: refetchRadar } = useRadarScanner(activeExchange);
+  const { radarData, refetch: refetchRadar, isFetching: isRadarFetching, dataUpdatedAt } = useRadarScanner(activeExchange);
+  const [currentEpoch, setCurrentEpoch] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setCurrentEpoch(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const radarSyncTimeIso = radarData?.timestamp_utc || radarData?.last_sync_time || (dataUpdatedAt ? new Date(dataUpdatedAt).toISOString() : null);
+
+  const formatRadarSyncTime = () => {
+    if (!radarSyncTimeIso) return 'Connecting...';
+    try {
+      const dt = new Date(radarSyncTimeIso);
+      const diffSec = Math.max(0, Math.floor((currentEpoch - dt.getTime()) / 1000));
+      const timeStr = dt.toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true
+      });
+      if (diffSec < 5) return `${timeStr} (Just now)`;
+      if (diffSec < 60) return `${timeStr} (${diffSec}s ago)`;
+      const diffMin = Math.floor(diffSec / 60);
+      return `${timeStr} (${diffMin}m ago)`;
+    } catch {
+      return 'Active';
+    }
+  };
   const [isFinTechProOpen, setIsFinTechProOpen] = useState(false);
   const [isBacktestOpen, setIsBacktestOpen] = useState(false);
   const [showSetupModal, setShowSetupModal] = useState(false);
@@ -404,6 +431,9 @@ export default function App() {
         onOpenSecurity={() => setIsSecurityOpen(true)}
         onOpenCredentials={() => setIsCredentialsOpen(true)}
         emergencyStoppedCount={emergencyStoppedCount}
+        lastSyncTime={radarSyncTimeIso}
+        isRefreshing={isRadarFetching}
+        onForceSync={() => refetchRadar()}
       />
 
       {/* 2. Top Portal Header (Desktop Mode Only - Mobile uses DualClockTelemetryBar + Bottom Dock) */}
@@ -929,7 +959,27 @@ export default function App() {
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                {/* Real-time Last Update Badge & Force Refresh */}
+                <div className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-xs font-mono transition ${
+                  isLight 
+                    ? 'bg-slate-100 border-slate-300 text-slate-800' 
+                    : 'bg-slate-900/90 border-slate-700/80 text-slate-200'
+                }`}>
+                  <span className={`w-2 h-2 rounded-full shrink-0 ${isRadarFetching ? 'bg-amber-400 animate-ping' : 'bg-emerald-400'}`} />
+                  <span className="text-slate-400 text-[11px] hidden sm:inline">Last Update:</span>
+                  <span className="text-emerald-400 font-bold text-xs">{formatRadarSyncTime()}</span>
+                  <button
+                    type="button"
+                    onClick={() => refetchRadar()}
+                    disabled={isRadarFetching}
+                    title="Force refresh live quotes & scanner radar"
+                    className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-emerald-400 transition"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${isRadarFetching ? 'animate-spin text-amber-400' : ''}`} />
+                  </button>
+                </div>
+
                 {isMobileMode && (
                   <button
                     onClick={() => setIsRunwayOpen(true)}

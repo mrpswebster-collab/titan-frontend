@@ -13,7 +13,8 @@ import {
   Activity, 
   Key, 
   Zap, 
-  Layers 
+  Layers,
+  RefreshCw 
 } from 'lucide-react';
 
 export default function DualClockTelemetryBar({
@@ -24,7 +25,10 @@ export default function DualClockTelemetryBar({
   onLogout,
   onOpenSecurity,
   onOpenCredentials,
-  emergencyStoppedCount = 0
+  emergencyStoppedCount = 0,
+  lastSyncTime,
+  isRefreshing = false,
+  onForceSync
 }) {
   const [clientTime, setClientTime] = useState(new Date());
   const [userTz, setUserTz] = useState('Australia/Sydney');
@@ -62,6 +66,27 @@ export default function DualClockTelemetryBar({
       hour12: true,
       timeZone: userTz
     });
+  };
+
+  const formatLastSync = () => {
+    if (!lastSyncTime) return 'Active';
+    try {
+      const dt = new Date(lastSyncTime);
+      const diffSec = Math.max(0, Math.floor((clientTime.getTime() - dt.getTime()) / 1000));
+      const timeStr = dt.toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true,
+        timeZone: userTz
+      });
+      if (diffSec < 5) return `${timeStr} (Just now)`;
+      if (diffSec < 60) return `${timeStr} (${diffSec}s ago)`;
+      const diffMin = Math.floor(diffSec / 60);
+      return `${timeStr} (${diffMin}m ago)`;
+    } catch {
+      return 'Connected';
+    }
   };
 
   const getClientDate = () => {
@@ -174,6 +199,23 @@ export default function DualClockTelemetryBar({
             <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-cyan-500/10 text-cyan-300 border border-cyan-500/30 text-[10px] font-mono">
               <Clock className="w-2.5 h-2.5 text-cyan-400" />
               <span>Next Production Batch: <b>{productionCountdown.minutes}m {productionCountdown.seconds < 10 ? '0' : ''}{productionCountdown.seconds}s</b></span>
+            </span>
+
+            {/* Live Data Sync Timestamp & Manual Force-Sync */}
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700 text-[10px] font-mono">
+              <span className={`w-1.5 h-1.5 rounded-full ${isRefreshing ? 'bg-amber-400 animate-ping' : 'bg-emerald-400'}`}></span>
+              <span>Sync: <b className="text-emerald-400 font-mono">{formatLastSync()}</b></span>
+              {onForceSync && (
+                <button
+                  type="button"
+                  onClick={onForceSync}
+                  disabled={isRefreshing}
+                  title="Force refresh live quotes & scanner radar"
+                  className="hover:text-emerald-400 text-slate-400 transition ml-0.5 p-0.5 rounded hover:bg-slate-700"
+                >
+                  <RefreshCw className={`w-2.5 h-2.5 ${isRefreshing ? 'animate-spin text-amber-400' : ''}`} />
+                </button>
+              )}
             </span>
           </div>
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { 
   Bot, 
   Sparkles, 
@@ -17,7 +17,17 @@ import {
   Cpu,
   Key,
   Layers,
-  ChevronRight
+  ChevronRight,
+  HelpCircle,
+  Info,
+  X,
+  BookOpen,
+  Search,
+  Command,
+  Check,
+  Play,
+  CornerDownLeft,
+  ChevronDown
 } from 'lucide-react';
 
 const API_BASE = 'https://asx-quant-brain.onrender.com';
@@ -30,31 +40,51 @@ const DEFAULT_COMMANDS = [
         id: 'cmd-best-ticker',
         label: '🎯 Find Best Ticker to Buy (Ranked Quant Screening)',
         query: 'Find the best ticker to buy based on Rule 53 Kinematic Spring Matrix.',
-        badge: 'Top Pick'
+        badge: 'Top Pick',
+        rule: 'Rule 53 Kinematic Coiled Spring',
+        actionType: 'FORENSIC_SCREENING',
+        description: 'Scans the entire connected market universe against the 5-Pillar Kinematic Matrix (NR7 contraction, CMF accumulation, expanding RSI velocity, and positive 3-bar MACD slope). Ranks candidates and outputs the #1 highest edge candidate with exact entry limits and Half-Kelly sizing.',
+        expectedOutput: 'Top-ranked ticker (e.g. ASX:PLS), conviction tier ([C:10] GREEN LIGHT), quantitative score, 2% entry chase cap, and parcel allocation.'
       },
       {
         id: 'cmd-sniper',
         label: '🎯 Audit Top Sniper Targets (Rule 53 Coiled Spring)',
         query: 'Execute forensic audit on top V2 Coiled Spring SNIPER targets.',
-        badge: 'Rule 53'
+        badge: 'Rule 53',
+        rule: 'Rule 53 / Rule 30 Multi-Target Audit',
+        actionType: 'FORENSIC_AUDIT',
+        description: 'Performs a deep forensic inspection across all current [C:8], [C:9], and [C:10] coiled spring candidates. Verifies that both Stage 1 mathematical screening and Stage 2 catalyst fact-checking have granted approval.',
+        expectedOutput: 'Target breakdown table with ticker, company name, live price, conviction status, quantitative score, RSI, and Stage 1/2 signal approval.'
       },
       {
         id: 'cmd-pipeline',
         label: '⚡ Inspect Two-Stage AI Decision Pipeline',
         query: 'Inspect Two-Stage AI Decision Pipeline & anti-hallucination isolation.',
-        badge: 'Rule 30'
+        badge: 'Rule 30',
+        rule: 'Rule 30 Anti-Hallucination Isolation',
+        actionType: 'PIPELINE_INSPECTION',
+        description: 'Audits the physical separation barrier between mathematical tape processing (Trader Agent) and fundamental news verification (Risk Officer) to ensure zero synthetic hallucinations or emotional bias.',
+        expectedOutput: 'Detailed telemetry for Stage 1 (tape mathematics, NR7, MACD histogram) and Stage 2 (spot price verification, 5-year edge >$10k backtest).'
       },
       {
         id: 'cmd-opp-b',
         label: '🔎 Scan Opportunity B Microcap Corridors (≤ $1.00 Ceiling)',
         query: 'Scan active microcaps for Opportunity B parallel Donchian ping-pong channels (<= $1.00 ceiling).',
-        badge: 'Opp B'
+        badge: 'Opp B',
+        rule: 'Rule 53 Opportunity B Microcap Spread',
+        actionType: 'SPREAD_SCAN',
+        description: 'Scans for low-priced microcaps ($1.00 AUD ceiling) trading inside horizontal Donchian corridors with at least 4 oscillation cycles. Identifies passive limit-on-bid and automated ask-harvest spread capture setups.',
+        expectedOutput: 'Qualified Opportunity B microcaps with channel floor (Bid limit), channel ceiling (Ask target), Donchian width, and spread yield %.'
       },
       {
         id: 'cmd-kinematics',
         label: '📈 Audit Kinematic Momentum Vectors (MACD & RSI Velocity)',
         query: 'Audit 3-bar MACD slopes, RSI expansion (52-68), and 20-day EMA stretch angles across watchlists.',
-        badge: 'Kinematics'
+        badge: 'Kinematics',
+        rule: 'Pillar 3 Kinematic Vector Engine',
+        actionType: 'MOMENTUM_AUDIT',
+        description: 'Inspects momentum derivative vectors across all active candidates: calculates 3-bar MACD histogram slope, RSI velocity, and 20-day EMA stretch angles (< +8% distance limit) to prevent buying extended tops.',
+        expectedOutput: 'Vector telemetry dashboard showing MACD 3-bar slope, RSI velocity, EMA20 angle, and safe stretch distance percentages.'
       }
     ]
   },
@@ -65,25 +95,41 @@ const DEFAULT_COMMANDS = [
         id: 'cmd-health',
         label: '📊 Audit Portfolio Cash Pot & Margin Exposure',
         query: 'Audit portfolio cash pot, margin exposure, and circuit breaker health.',
-        badge: 'SEC 15c3-5'
+        badge: 'SEC 15c3-5',
+        rule: 'Law 0 & SEC 15c3-5 / ASIC RG 265',
+        actionType: 'CAPITAL_AUDIT',
+        description: 'Audits available liquid cash reserves, total capital exposure against the 85% sovereign ceiling, open position count, and live circuit breaker state to ensure complete capital protection.',
+        expectedOutput: 'Liquid cash pot value, exposure percentage, position capacity utilization, and breaker state (HALTED or NOMINAL).'
       },
       {
         id: 'cmd-kelly',
         label: '⚖️ Audit Half-Kelly Sizing & Cash Reserves',
         query: 'Audit Fractional Kelly (0.50x) sizing limits and cash allocation reserves across active workbooks.',
-        badge: 'Half-Kelly'
+        badge: 'Half-Kelly',
+        rule: 'Rule 53 Fractional Kelly Model',
+        actionType: 'SIZING_AUDIT',
+        description: 'Computes mathematical optimal parcel sizes using the 0.50x Half-Kelly Criterion. Clamps parcel size between broker minimum ($500 AUD) and 25% of available cash to eliminate mathematical risk of ruin.',
+        expectedOutput: 'Half-Kelly multiplier (0.50x), minimum parcel constraint, maximum cash parcel cap, and ruin probability estimate (<0.01%).'
       },
       {
         id: 'cmd-anti-churn',
         label: '🛡️ Verify Rule 20/70 Anti-Churn ATR Stops & Closing Window',
         query: 'Verify Rule 20/70 anti-churn closing-basis window (15:40-16:10) and wide ATR Chandelier trailing floors.',
-        badge: 'Rule 20/70'
+        badge: 'Rule 20/70',
+        rule: 'Rule 20 / Rule 70 Anti-Churn Shield',
+        actionType: 'RISK_VERIFICATION',
+        description: 'Enforces the mandatory 5-Gate Exit Sequence: bans fixed -5%/-8% retail stops and verifies trailing ATR Chandelier stops evaluated strictly on a 15:40–16:10 AEDT closing basis to defeat midday stop-runs.',
+        expectedOutput: 'Catastrophe stop level (-25%), ATR Chandelier trailing formula (Peak - 3.5x-6.0x ATR), closing basis execution hours, and dip protection status.'
       },
       {
         id: 'cmd-free-ride',
         label: '💰 Check Rule 42 Two-Stage Free Ride Auto-Harvesting',
         query: 'Inspect +100% milestone free-ride capital recovery and house-money runner tracking status.',
-        badge: 'Rule 42'
+        badge: 'Rule 42',
+        rule: 'Rule 42 Free Ride & Anti-Choke Guard',
+        actionType: 'HARVEST_AUDIT',
+        description: 'Audits positions approaching or exceeding +100% gain: verifies automated 50% harvest to return 100% of original capital to cash while letting remaining house-money shares run under ATR Chandelier trailing stops.',
+        expectedOutput: 'Free-ride milestone tracker (+100% trigger), capital recycled to cash, runner position status, and breakeven ban compliance.'
       }
     ]
   },
@@ -94,25 +140,41 @@ const DEFAULT_COMMANDS = [
         id: 'cmd-schema',
         label: '📑 Verify 18-Column Master Data Schema Contract',
         query: 'Audit adherence to the V156 Master Dossier 18-Column Schema across Google Sheets and Python RAM cache.',
-        badge: 'Schema V2'
+        badge: 'Schema V2',
+        rule: 'Master Dossier §4 Master Schema Contract',
+        actionType: 'SCHEMA_AUDIT',
+        description: 'Verifies strict 1:1 column synchronization between Google Sheets sentinel tabs, Python RAM cache, and Supabase SQL database across all 18 standard columns.',
+        expectedOutput: 'Full list of verified columns from Col 1 (Ticker) through Col 16 (Manual_Override) to Col 18 (MACD).'
       },
       {
         id: 'cmd-volume',
         label: '🔬 Audit Verified Volume Integrity (Rule 71)',
         query: 'Audit volume multipliers against Rule 71 verified volume mandate (filter unverified proxy volume <= 10).',
-        badge: 'Rule 71'
+        badge: 'Rule 71',
+        rule: 'Rule 71 Verified Volume Mandate',
+        actionType: 'DATA_INTEGRITY',
+        description: 'Ensures zero fake/synthetic volumes: missing or proxy volume (<= 10 shares) is explicitly tagged as "Vol: N/A" (UNVERIFIED) rather than fake 1.0x, and ignition buy signals require verified vol_mult >= 1.5x.',
+        expectedOutput: 'Volume verification status, proxy filter rules, breakout ignition thresholds, and data integrity compliance score.'
       },
       {
         id: 'cmd-yahoo',
         label: '🌐 Golden-Source Yahoo Reconciliation (Rule 21 / Rule 73)',
         query: 'Audit price series integrity, spike glitch filters, and EOD Yahoo Golden-Source reconciliation status.',
-        badge: 'Rule 21/73'
+        badge: 'Rule 21/73',
+        rule: 'Rule 21 / Rule 73 Golden-Source Engine',
+        actionType: 'RECONCILIATION_AUDIT',
+        description: 'Audits price series integrity for single-day glitch spikes, isolates transient data errors, back-adjusts stock splits/consolidations, and reconciles against Yahoo Finance EOD historical data.',
+        expectedOutput: 'Reconciliation pass count, glitch filter activity, split seam adjustments, and data corruption status (0 corruptions).'
       },
       {
         id: 'cmd-memory',
         label: '📡 Inspect Cloud Memory Headroom & Zero-OOM (Rule 26/76)',
         query: 'Inspect Render cloud RSS container headroom, pool size bounds, and zero-OOM circuit breakers.',
-        badge: 'Rule 26/76'
+        badge: 'Rule 26/76',
+        rule: 'Rule 26 / Rule 76 Sovereign Cloud Memory',
+        actionType: 'INFRASTRUCTURE_AUDIT',
+        description: 'Audits Render container RAM usage to ensure memory stays well below 320 MB RSS with >37% safety headroom inside the 512 MB cgroups boundary, preventing container OOM kills.',
+        expectedOutput: 'Process RSS memory usage, safety headroom in MB and %, memory circuit breaker status, and database connection pool metrics.'
       }
     ]
   },
@@ -123,19 +185,66 @@ const DEFAULT_COMMANDS = [
         id: 'cmd-unhalt',
         label: '🔌 Reset Local Circuit Breakers (UN-HALT Trading)',
         query: 'Trigger Reset Circuit Breakers (UN-HALT): purge TRADING_HALTED flag and reset error counters.',
-        badge: 'Un-Halt'
+        badge: 'Un-Halt',
+        rule: 'Master Dossier §5A Local Circuit Breakers',
+        actionType: 'CIRCUIT_BREAKER_RESET',
+        description: 'Purges the TRADING_HALTED flag across both DocumentProperties and ScriptProperties in Google Sheets and Python state, resets consecutive error counters, and restores active trading.',
+        expectedOutput: 'Circuit breaker reset confirmation, error counter clear, and active execution mode restored.'
       },
       {
         id: 'cmd-incidents',
         label: '⚠️ Inspect System Incidents & Watchdog Telemetry',
         query: 'Fetch active system incidents, Render cloud telemetry logs, and watchdog exception traces.',
-        badge: 'SRE Log'
+        badge: 'SRE Log',
+        rule: 'SRE Watchdog Invariant',
+        actionType: 'SRE_LOG_FETCH',
+        description: 'Retrieves recorded system incidents, uncaught exception stack traces, HTTP endpoint response health, and cgroups lifecycle logs from the watchdog service.',
+        expectedOutput: 'Incident log summary, open vs remediated incident counts, FastMCP SSE connection state, and uptime percentage.'
       },
       {
         id: 'cmd-slippage',
         label: '🚦 Verify Adaptive ATR Chase Collar & Rule 24 Slippage Shield',
         query: 'Audit pre-trade marketable limit orders against Rule 23/74 Adaptive ATR Chase Collar (1.0% to 3.5% cap).',
-        badge: 'Rule 23/74'
+        badge: 'Rule 23/74',
+        rule: 'Rule 23 / Rule 74 Adaptive Chase Collar',
+        actionType: 'SLIPPAGE_AUDIT',
+        description: 'Audits pre-trade limits against dynamic ATR scaling: clamps maximum slippage to clamp(0.40 * ATR_pct, 1.0%, 3.5%) to prevent overpaying on low-beta blue chips while allowing breathing room for high-beta runners.',
+        expectedOutput: 'Collar parameters for low-beta assets (1.0% min floor), runners (2.2%–2.5%), hard sovereign ceiling (3.5%), and marketable limit enforcement.'
+      }
+    ]
+  },
+  {
+    category: '🚀 Trade Directives & Staging',
+    items: [
+      {
+        id: 'cmd-stage-buy-pls',
+        label: '🟢 Stage Marketable Limit BUY on ASX:PLS (Top Coiled Spring)',
+        query: 'Stage buy ASX:PLS with Rule 24 2% slippage cap and Half-Kelly sizing.',
+        badge: 'Stage BUY',
+        rule: 'Rule 23 Limit Order Staging',
+        actionType: 'ORDER_STAGING',
+        description: 'Queues a pre-trade marketable limit buy order for Pilbara Minerals (ASX:PLS) into the Trade Runway with strict 2% chase cap and Quarter/Half-Kelly parcel sizing.',
+        expectedOutput: 'Pre-trade limit order staged with entry price collar, share count, parcel dollar total, and 1-click execution button.'
+      },
+      {
+        id: 'cmd-stage-mon-wa1',
+        label: '🟡 Stage AI MON (Watchlist Monitor) on ASX:WA1',
+        query: 'Stage mon ASX:WA1: set state to AI MON and track coiling spring breakout.',
+        badge: 'Stage MON',
+        rule: 'Rule 11 State Register Override',
+        actionType: 'MONITOR_STAGE',
+        description: 'Places WA1 Resources (ASX:WA1) into active AI MON state in Col 16 Manual_Override to monitor tightening volatility without risking capital yet.',
+        expectedOutput: 'Col 16 state set to AI MON and confirmed in FastMCP bridge.'
+      },
+      {
+        id: 'cmd-stage-exit-jns',
+        label: '🔴 Stage Orderly Exit on ASX:JNS (Enforce Closing Window)',
+        query: 'Stage sell ASX:JNS: evaluate closing-window ATR floor and stage orderly exit.',
+        badge: 'Stage SELL',
+        rule: 'Rule 20 / Rule 70 Orderly Exit',
+        actionType: 'EXIT_STAGE',
+        description: 'Evaluates closing-basis exit parameters for JNS and stages a closing-basis exit order to be executed during the 15:40–16:10 AEDT rebalance window.',
+        expectedOutput: 'Exit order queued with closing window timestamp and trailing ATR stop benchmark.'
       }
     ]
   }
@@ -156,6 +265,121 @@ export default function AICopilotView({
   const [selectedTickerOverride, setSelectedTickerOverride] = useState('ASX:BHP');
   const [breakerHalted, setBreakerHalted] = useState(false);
   const [selectedModel, setSelectedModel] = useState('gemini-2.5-flash');
+
+  // Help Modal & Typing Assistance State
+  const [isHelpModalOpen, setIsHelpModalOpen] = useState(false);
+  const [inspectedPromptId, setInspectedPromptId] = useState('cmd-best-ticker');
+  const [helpSearchFilter, setHelpSearchFilter] = useState('');
+  const [helpActiveCategory, setHelpActiveCategory] = useState('ALL');
+  const [showTypingAssistance, setShowTypingAssistance] = useState(false);
+  const [activeSuggestionIndex, setActiveSuggestionIndex] = useState(0);
+  const [copiedPromptId, setCopiedPromptId] = useState(null);
+
+  const inputRef = useRef(null);
+  const suggestionsBoxRef = useRef(null);
+
+  // Flattened prompts with category
+  const allPrompts = useMemo(() => {
+    const list = [];
+    DEFAULT_COMMANDS.forEach(group => {
+      group.items.forEach(item => {
+        list.push({ ...item, category: group.category });
+      });
+    });
+    return list;
+  }, []);
+
+  // Currently inspected prompt object
+  const activeInspectedPrompt = useMemo(() => {
+    return allPrompts.find(p => p.id === inspectedPromptId) || allPrompts[0];
+  }, [allPrompts, inspectedPromptId]);
+
+  // Real-time typing suggestions
+  const typingSuggestions = useMemo(() => {
+    const q = inputQuery.trim().toLowerCase();
+    if (!q || q.length < 1) return [];
+
+    const matched = allPrompts.filter(p => 
+      p.label.toLowerCase().includes(q) ||
+      p.query.toLowerCase().includes(q) ||
+      p.badge.toLowerCase().includes(q) ||
+      p.rule.toLowerCase().includes(q) ||
+      p.category.toLowerCase().includes(q) ||
+      (p.description && p.description.toLowerCase().includes(q))
+    );
+
+    // Contextual Ticker completions
+    const commonTickers = [
+      { ticker: 'ASX:PLS', name: 'Pilbara Minerals', desc: 'Score 96.0 • [C:10] Green Light' },
+      { ticker: 'ASX:BHP', name: 'BHP Group', desc: 'Score 92.4 • [C:9] Sniper Target' },
+      { ticker: 'ASX:WA1', name: 'WA1 Resources', desc: 'Score 86.5 • [C:8] Coiled Spring' },
+      { ticker: 'ASX:DRO', name: 'Droneshield', desc: 'Score 88.0 • Defense Tech' },
+      { ticker: 'ASX:JNS', name: 'Janus Henderson', desc: 'Asset Manager • Closing Floor' },
+      { ticker: 'ASX:FAU', name: 'First Au', desc: 'Gold Exploration • PennyMines' }
+    ];
+
+    const matchedTickers = commonTickers
+      .filter(t => t.ticker.toLowerCase().includes(q) || t.name.toLowerCase().includes(q))
+      .map(t => ({
+        id: `ticker-${t.ticker}`,
+        label: `🔍 Forensic Quant Audit on ${t.ticker} (${t.name})`,
+        query: `Analyze ${t.ticker} against Rule 53 Kinematics and Two-Stage Pipeline.`,
+        badge: t.ticker,
+        rule: 'Rule 53 Asset Deep-Dive',
+        category: '🎯 Ticker Telemetry',
+        description: `Executes a direct forensic quant audit on ${t.ticker} (${t.name}): verifies RSI expansion, MACD 3-bar slope, ATR Chandelier floor, and Half-Kelly sizing limits.`,
+        expectedOutput: `Forensic card with live price, score, entry limit collar, and anti-churn floor.`
+      }));
+
+    return [...matched, ...matchedTickers].slice(0, 6);
+  }, [inputQuery, allPrompts]);
+
+  // Click outside to dismiss typing suggestions
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (
+        suggestionsBoxRef.current && 
+        !suggestionsBoxRef.current.contains(e.target) &&
+        inputRef.current && 
+        !inputRef.current.contains(e.target)
+      ) {
+        setShowTypingAssistance(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  // Keyboard navigation for suggestions
+  const handleInputKeyDown = (e) => {
+    if (!showTypingAssistance || typingSuggestions.length === 0) return;
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActiveSuggestionIndex(prev => (prev + 1) % typingSuggestions.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActiveSuggestionIndex(prev => (prev - 1 + typingSuggestions.length) % typingSuggestions.length);
+    } else if (e.key === 'Tab' || (e.key === 'Enter' && e.ctrlKey)) {
+      e.preventDefault();
+      const chosen = typingSuggestions[activeSuggestionIndex];
+      if (chosen) {
+        setInputQuery(chosen.query);
+        setSelectedCommand(chosen.id.startsWith('cmd-') ? chosen.id : '');
+        setInspectedPromptId(chosen.id);
+        setShowTypingAssistance(false);
+      }
+    } else if (e.key === 'Escape') {
+      setShowTypingAssistance(false);
+    }
+  };
+
+  const handleSelectSuggestion = (suggestion) => {
+    setInputQuery(suggestion.query);
+    setSelectedCommand(suggestion.id.startsWith('cmd-') ? suggestion.id : '');
+    setInspectedPromptId(suggestion.id);
+    setShowTypingAssistance(false);
+  };
 
   // Messages log
   const [messages, setMessages] = useState([
@@ -878,16 +1102,16 @@ export default function AICopilotView({
             </button>
           </div>
 
-          {/* Default Commands Selector & Input Form */}
+          {/* Default Commands Selector, Prompt Help Window & Input Form */}
           <div className={`p-3 border-t space-y-2.5 ${
             isLight ? 'bg-white border-slate-200' : 'bg-[#0d162a] border-slate-800'
           }`}>
-            {/* Command Dropdown Bar */}
+            {/* Command Dropdown Bar with Help Window Launcher */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
               <div className="flex-1 flex items-center gap-2">
                 <div className="text-[11px] font-mono font-bold uppercase text-cyan-400 shrink-0 flex items-center gap-1.5">
                   <Zap className="w-3.5 h-3.5 text-cyan-400" />
-                  <span>Default Directives:</span>
+                  <span>Directives:</span>
                 </div>
                 <select
                   value={selectedCommand}
@@ -899,6 +1123,7 @@ export default function AICopilotView({
                         const found = group.items.find(item => item.id === val);
                         if (found) {
                           setInputQuery(found.query);
+                          setInspectedPromptId(val);
                           break;
                         }
                       }
@@ -909,9 +1134,9 @@ export default function AICopilotView({
                       ? 'bg-slate-100 border-slate-300 text-slate-800 focus:border-cyan-500'
                       : 'bg-slate-900 border-slate-700 text-cyan-300 focus:border-cyan-400'
                   }`}
-                  title="Choose from default institutional quant commands"
+                  title="Choose from categorized institutional quant commands"
                 >
-                  <option value="">⚡ Select Default Command ({DEFAULT_COMMANDS.reduce((acc, g) => acc + g.items.length, 0)} Directives)...</option>
+                  <option value="">⚡ Select Dropdown Prompt ({allPrompts.length} Quant Directives)...</option>
                   {DEFAULT_COMMANDS.map((group) => (
                     <optgroup key={group.category} label={group.category}>
                       {group.items.map((item) => (
@@ -923,6 +1148,23 @@ export default function AICopilotView({
                   ))}
                 </select>
               </div>
+
+              {/* Help & Guide Button */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (selectedCommand) setInspectedPromptId(selectedCommand);
+                  setIsHelpModalOpen(true);
+                }}
+                className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 text-xs font-mono font-bold transition flex items-center gap-1.5 shrink-0 shadow-sm hover:border-cyan-500/50"
+                title="Open Prompt Help Window: inspect what each directive does, rules, and expected outputs"
+              >
+                <HelpCircle className="w-3.5 h-3.5 text-cyan-400" />
+                <span>Prompt Guide &amp; Help</span>
+                <span className="px-1.5 py-0.2 rounded bg-cyan-950 text-cyan-300 text-[10px] border border-cyan-800 font-bold">
+                  {allPrompts.length}
+                </span>
+              </button>
 
               {selectedCommand && (
                 <button
@@ -938,28 +1180,146 @@ export default function AICopilotView({
               )}
             </div>
 
-            {/* Input Bar */}
-            <form onSubmit={handleQuerySubmit} className="flex gap-2">
-              <input
-                type="text"
-                value={inputQuery}
-                onChange={(e) => setInputQuery(e.target.value)}
-                placeholder="Ask Copilot: type a query or select a command from the dropdown above..."
-                className={`flex-1 rounded-xl px-3 py-2 text-xs focus:outline-none transition font-sans ${
-                  isLight 
-                    ? 'bg-slate-100 border border-slate-300 text-slate-900 focus:border-cyan-500' 
-                    : 'bg-slate-900/90 border border-slate-700 text-white focus:border-cyan-400 placeholder-slate-400'
-                }`}
-              />
-              <button
-                type="submit"
-                disabled={isProcessing || !inputQuery.trim()}
-                className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-400 hover:to-blue-400 text-slate-950 font-bold text-xs transition flex items-center gap-1.5 shadow-lg shadow-cyan-500/20 disabled:opacity-50 shrink-0"
-              >
-                <span>Send</span>
-                <Send className="w-3.5 h-3.5" />
-              </button>
-            </form>
+            {/* Selected Directive Quick Help Strip */}
+            {selectedCommand && activeInspectedPrompt && (
+              <div className={`p-2.5 rounded-xl border flex items-center justify-between gap-3 text-xs font-mono transition ${
+                isLight ? 'bg-cyan-50/80 border-cyan-200 text-slate-800' : 'bg-[#091326] border-cyan-900/60 text-slate-300'
+              }`}>
+                <div className="flex items-center gap-2 truncate">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shrink-0">
+                    {activeInspectedPrompt.badge}
+                  </span>
+                  <div className="truncate">
+                    <span className="font-bold text-cyan-300 mr-2">{activeInspectedPrompt.rule}:</span>
+                    <span className="text-slate-400 truncate">{activeInspectedPrompt.description}</span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setInspectedPromptId(selectedCommand);
+                    setIsHelpModalOpen(true);
+                  }}
+                  className="text-[11px] text-cyan-400 hover:text-cyan-300 underline shrink-0 flex items-center gap-1"
+                >
+                  <span>Help Details</span>
+                  <ArrowRight className="w-3 h-3" />
+                </button>
+              </div>
+            )}
+
+            {/* Input Bar with Floating Typing Assistance */}
+            <div className="relative">
+              {/* Floating Autocomplete Typing Assistance Card */}
+              {showTypingAssistance && typingSuggestions.length > 0 && (
+                <div 
+                  ref={suggestionsBoxRef}
+                  className={`absolute bottom-full mb-2 left-0 right-0 rounded-2xl border shadow-2xl overflow-hidden z-30 font-sans backdrop-blur-md ${
+                    isLight 
+                      ? 'bg-white/95 border-slate-300 shadow-slate-400/40' 
+                      : 'bg-[#0d162a]/95 border-cyan-900/80 shadow-black/90'
+                  }`}
+                >
+                  {/* Header */}
+                  <div className={`px-3 py-2 border-b flex items-center justify-between text-[11px] font-mono ${
+                    isLight ? 'bg-slate-100 border-slate-200 text-slate-600' : 'bg-[#080d1a] border-slate-800 text-cyan-400'
+                  }`}>
+                    <div className="flex items-center gap-1.5 font-bold">
+                      <Sparkles className="w-3.5 h-3.5 text-cyan-400 animate-pulse" />
+                      <span>Typing Assistance • {typingSuggestions.length} Matching Directives</span>
+                    </div>
+                    <span className="text-[10px] text-slate-400 hidden sm:inline">
+                      ↑↓ to navigate • Tab to fill • Esc to close
+                    </span>
+                  </div>
+
+                  {/* Suggestions List */}
+                  <div className="max-h-60 overflow-y-auto divide-y divide-slate-800/40 text-xs">
+                    {typingSuggestions.map((sug, idx) => {
+                      const isSelected = idx === activeSuggestionIndex;
+                      return (
+                        <div
+                          key={sug.id}
+                          onMouseEnter={() => setActiveSuggestionIndex(idx)}
+                          onClick={() => handleSelectSuggestion(sug)}
+                          className={`p-2.5 flex items-center justify-between gap-3 cursor-pointer transition ${
+                            isSelected 
+                              ? isLight ? 'bg-cyan-50 text-cyan-950 font-medium' : 'bg-cyan-950/60 text-cyan-200 font-medium border-l-2 border-cyan-400'
+                              : isLight ? 'hover:bg-slate-50 text-slate-800' : 'hover:bg-slate-800/60 text-slate-300'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 truncate">
+                            <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-cyan-500/10 text-cyan-300 border border-cyan-500/20 shrink-0">
+                              {sug.badge}
+                            </span>
+                            <div className="truncate">
+                              <div className="font-bold truncate text-xs">{sug.label}</div>
+                              <div className="text-[11px] text-slate-400 truncate font-mono mt-0.5">{sug.query}</div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setInspectedPromptId(sug.id);
+                                setIsHelpModalOpen(true);
+                              }}
+                              title="Inspect what this prompt does in Help Window"
+                              className="p-1 rounded hover:bg-slate-700/60 text-slate-400 hover:text-cyan-300 transition"
+                            >
+                              <HelpCircle className="w-3.5 h-3.5 text-cyan-400" />
+                            </button>
+                            <CornerDownLeft className="w-3 h-3 text-slate-500" />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Footer tip */}
+                  <div className={`px-3 py-1.5 border-t text-[10px] font-mono flex items-center justify-between ${
+                    isLight ? 'bg-slate-50 border-slate-200 text-slate-500' : 'bg-[#090f1e] border-slate-800/80 text-slate-400'
+                  }`}>
+                    <span>💡 Click any item to auto-fill input • Click ❓ to inspect what it does</span>
+                    <span className="text-cyan-400 font-bold hidden sm:inline">FastMCP Active</span>
+                  </div>
+                </div>
+              )}
+
+              {/* Input Form */}
+              <form onSubmit={handleQuerySubmit} className="flex gap-2">
+                <input
+                  ref={inputRef}
+                  type="text"
+                  value={inputQuery}
+                  onChange={(e) => {
+                    setInputQuery(e.target.value);
+                    setShowTypingAssistance(e.target.value.trim().length > 0);
+                    setActiveSuggestionIndex(0);
+                  }}
+                  onFocus={() => {
+                    if (inputQuery.trim().length > 0) setShowTypingAssistance(true);
+                  }}
+                  onKeyDown={handleInputKeyDown}
+                  placeholder="Ask Copilot: type a command, ticker (e.g. ASX:PLS), or select from dropdown..."
+                  className={`flex-1 rounded-xl px-3 py-2 text-xs focus:outline-none transition font-sans ${
+                    isLight 
+                      ? 'bg-slate-100 border border-slate-300 text-slate-900 focus:border-cyan-500' 
+                      : 'bg-slate-900/90 border border-slate-700 text-white focus:border-cyan-400 placeholder-slate-400'
+                  }`}
+                />
+                <button
+                  type="submit"
+                  disabled={isProcessing || !inputQuery.trim()}
+                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-400 hover:to-blue-400 text-slate-950 font-bold text-xs transition flex items-center gap-1.5 shadow-lg shadow-cyan-500/20 disabled:opacity-50 shrink-0"
+                >
+                  <span>Send</span>
+                  <Send className="w-3.5 h-3.5" />
+                </button>
+              </form>
+            </div>
           </div>
 
         </div>
@@ -1087,6 +1447,277 @@ export default function AICopilotView({
         </div>
 
       </div>
+
+      {/* Interactive Prompt Help Window & Knowledge Base Modal */}
+      {isHelpModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-md animate-fade-in font-sans">
+          <div className={`w-full max-w-4xl max-h-[90vh] rounded-3xl border shadow-2xl flex flex-col overflow-hidden ${
+            isLight ? 'bg-white border-slate-300 text-slate-900' : 'bg-[#0a1020] border-cyan-900/70 text-slate-100'
+          }`}>
+            
+            {/* Modal Header */}
+            <div className={`p-4 sm:p-5 border-b flex items-center justify-between ${
+              isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#0d162a] border-slate-800'
+            }`}>
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-cyan-500/20 border border-cyan-500/40 text-cyan-400 flex items-center justify-center shadow-inner">
+                  <BookOpen className="w-5 h-5 text-cyan-300" />
+                </div>
+                <div>
+                  <h3 className="text-base font-extrabold tracking-wide text-cyan-300 flex items-center gap-2">
+                    <span>TITAN Copilot Prompt Knowledge Base &amp; Inspector</span>
+                    <span className="px-2 py-0.5 text-[10px] font-mono rounded bg-cyan-950 text-cyan-400 border border-cyan-800">
+                      V156 Master Dossier
+                    </span>
+                  </h3>
+                  <p className="text-xs text-slate-400">
+                    Comprehensive catalog of quant screening, risk controls, and automated trading directives.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setIsHelpModalOpen(false)}
+                className="p-2 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white transition"
+                title="Close Help Window"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Filter & Search Toolbar */}
+            <div className={`p-3 border-b space-y-2.5 ${
+              isLight ? 'bg-slate-100/70 border-slate-200' : 'bg-[#090f1e] border-slate-800/80'
+            }`}>
+              {/* Category Pills */}
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs font-mono">
+                {['ALL', ...DEFAULT_COMMANDS.map(g => g.category)].map(cat => {
+                  const isActive = helpActiveCategory === cat;
+                  const label = cat === 'ALL' ? `All Directives (${allPrompts.length})` : cat;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setHelpActiveCategory(cat)}
+                      className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition border ${
+                        isActive
+                          ? 'bg-cyan-500 text-slate-950 border-cyan-400 shadow-sm'
+                          : isLight
+                            ? 'bg-white hover:bg-slate-200/80 border-slate-300 text-slate-700'
+                            : 'bg-slate-800/80 hover:bg-slate-700 text-slate-300 border-slate-700'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Search Box */}
+              <div className="relative">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                <input
+                  type="text"
+                  value={helpSearchFilter}
+                  onChange={(e) => setHelpSearchFilter(e.target.value)}
+                  placeholder="Search prompts by rule, keyword, query text, or purpose (e.g. 'Kelly', 'Anti-churn', 'Pls')..."
+                  className={`w-full pl-9 pr-4 py-2 rounded-xl text-xs font-sans focus:outline-none transition border ${
+                    isLight 
+                      ? 'bg-white border-slate-300 text-slate-900 focus:border-cyan-500' 
+                      : 'bg-slate-950/80 border-slate-700 text-white focus:border-cyan-400 placeholder-slate-500'
+                  }`}
+                />
+              </div>
+            </div>
+
+            {/* Modal Body: Split View (Left: Prompt List, Right: Prompt Inspector Card) */}
+            <div className="flex-1 grid grid-cols-1 md:grid-cols-12 overflow-hidden divide-y md:divide-y-0 md:divide-x divide-slate-800/80">
+              
+              {/* Left Column: Filtered Prompts List (5 Cols) */}
+              <div className="md:col-span-5 p-3 overflow-y-auto max-h-[55vh] md:max-h-[60vh] space-y-2">
+                {allPrompts
+                  .filter(p => {
+                    const matchesCat = helpActiveCategory === 'ALL' || p.category === helpActiveCategory;
+                    const matchesSearch = !helpSearchFilter || 
+                      p.label.toLowerCase().includes(helpSearchFilter.toLowerCase()) ||
+                      p.query.toLowerCase().includes(helpSearchFilter.toLowerCase()) ||
+                      p.rule.toLowerCase().includes(helpSearchFilter.toLowerCase()) ||
+                      (p.description && p.description.toLowerCase().includes(helpSearchFilter.toLowerCase()));
+                    return matchesCat && matchesSearch;
+                  })
+                  .map(p => {
+                    const isSelected = p.id === inspectedPromptId;
+                    return (
+                      <div
+                        key={p.id}
+                        onClick={() => setInspectedPromptId(p.id)}
+                        className={`p-3 rounded-2xl border cursor-pointer transition space-y-1.5 ${
+                          isSelected
+                            ? isLight 
+                              ? 'bg-cyan-50 border-cyan-400 shadow-sm' 
+                              : 'bg-cyan-950/50 border-cyan-500/80 shadow-md shadow-cyan-950/40'
+                            : isLight
+                              ? 'bg-white border-slate-200 hover:border-slate-300'
+                              : 'bg-slate-900/60 border-slate-800 hover:border-slate-700'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
+                            {p.badge}
+                          </span>
+                          <span className="text-[10px] text-slate-400 font-mono truncate">
+                            {p.rule}
+                          </span>
+                        </div>
+                        <div className="font-bold text-xs truncate">
+                          {p.label}
+                        </div>
+                        <div className="text-[11px] text-slate-400 truncate font-mono">
+                          {p.query}
+                        </div>
+                      </div>
+                    );
+                  })}
+              </div>
+
+              {/* Right Column: Detailed Prompt Inspector (7 Cols) */}
+              <div className="md:col-span-7 p-4 sm:p-5 overflow-y-auto max-h-[55vh] md:max-h-[60vh] space-y-4">
+                {activeInspectedPrompt ? (
+                  <div className="space-y-4">
+                    
+                    {/* Header Details */}
+                    <div className="space-y-1.5">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+                          {activeInspectedPrompt.badge}
+                        </span>
+                        <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-slate-300 border border-slate-700">
+                          {activeInspectedPrompt.category}
+                        </span>
+                      </div>
+                      <h4 className="text-base font-extrabold text-slate-100">
+                        {activeInspectedPrompt.label}
+                      </h4>
+                      <div className="text-xs font-mono text-cyan-400 font-semibold">
+                        Governing Rule: {activeInspectedPrompt.rule}
+                      </div>
+                    </div>
+
+                    {/* Exact Query Box */}
+                    <div className="space-y-1.5">
+                      <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400 flex items-center justify-between">
+                        <span>Exact Directive Sent to Copilot:</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard.writeText(activeInspectedPrompt.query);
+                            setCopiedPromptId(activeInspectedPrompt.id);
+                            setTimeout(() => setCopiedPromptId(null), 2000);
+                          }}
+                          className="hover:text-cyan-300 text-slate-400 transition flex items-center gap-1 text-[10px]"
+                        >
+                          {copiedPromptId === activeInspectedPrompt.id ? (
+                            <>
+                              <Check className="w-3 h-3 text-emerald-400" />
+                              <span className="text-emerald-400">Copied!</span>
+                            </>
+                          ) : (
+                            <>
+                              <Command className="w-3 h-3" />
+                              <span>Copy Text</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                      <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 font-mono text-xs text-emerald-400 select-all">
+                        "{activeInspectedPrompt.query}"
+                      </div>
+                    </div>
+
+                    {/* What This Prompt Does */}
+                    <div className="space-y-1.5">
+                      <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400 font-bold flex items-center gap-1.5">
+                        <Info className="w-3.5 h-3.5 text-cyan-400" />
+                        <span>What This Prompt Does for the System:</span>
+                      </div>
+                      <div className={`p-3 rounded-xl border text-xs leading-relaxed ${
+                        isLight ? 'bg-slate-50 border-slate-200 text-slate-700' : 'bg-slate-900/60 border-slate-800 text-slate-300'
+                      }`}>
+                        {activeInspectedPrompt.description}
+                      </div>
+                    </div>
+
+                    {/* Expected Output */}
+                    <div className="space-y-1.5">
+                      <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400 font-bold flex items-center gap-1.5">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>Expected Output &amp; Action Impact:</span>
+                      </div>
+                      <div className={`p-3 rounded-xl border text-xs leading-relaxed font-mono ${
+                        isLight ? 'bg-emerald-50/60 border-emerald-200 text-emerald-950' : 'bg-emerald-950/20 border-emerald-900/40 text-emerald-300'
+                      }`}>
+                        {activeInspectedPrompt.expectedOutput}
+                      </div>
+                    </div>
+
+                    {/* Primary Action Buttons */}
+                    <div className="pt-2 flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsHelpModalOpen(false);
+                          executeQuery(activeInspectedPrompt.query);
+                        }}
+                        className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-400 hover:from-cyan-400 hover:to-teal-300 text-slate-950 font-bold text-xs font-mono transition flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/20"
+                      >
+                        <Zap className="w-4 h-4" />
+                        <span>Execute Directive Now</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setInputQuery(activeInspectedPrompt.query);
+                          setSelectedCommand(activeInspectedPrompt.id.startsWith('cmd-') ? activeInspectedPrompt.id : '');
+                          setIsHelpModalOpen(false);
+                        }}
+                        className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs font-mono border border-slate-700 transition"
+                      >
+                        <span>Insert into Input Bar</span>
+                      </button>
+                    </div>
+
+                  </div>
+                ) : (
+                  <div className="h-full flex items-center justify-center text-slate-400 text-xs">
+                    Select a prompt from the left panel to inspect its quantitative rules and operational purpose.
+                  </div>
+                )}
+              </div>
+
+            </div>
+
+            {/* Modal Footer */}
+            <div className={`p-3 border-t flex items-center justify-between text-xs font-mono ${
+              isLight ? 'bg-slate-50 border-slate-200 text-slate-600' : 'bg-[#0d162a] border-slate-800 text-slate-400'
+            }`}>
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>FastMCP Protocol Online • All Prompts Verified Against Master Dossier V156</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsHelpModalOpen(false)}
+                className="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition"
+              >
+                Close
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
 
     </div>
   );

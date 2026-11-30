@@ -1009,7 +1009,7 @@ export default function App() {
                           {item.macd}
                         </span>
                         <span className={item.obv === 'SURGING' ? 'text-cyan-400 font-bold' : 'text-emerald-300'}>
-                          OBV: {item.obv}
+                          OBV: {item.obv}{item.vol_mult > 0 ? ` (${item.vol_mult.toFixed(1)}x)` : ''}
                         </span>
                       </div>
 
@@ -1125,15 +1125,27 @@ export default function App() {
                         </span>
                       </td>
                       <td className="py-3 px-4">
-                        <span className={`text-[11px] ${
-                          item.obv === 'SURGING'
-                            ? 'text-cyan-400 font-bold'
-                            : item.obv === 'ACCUMULATING'
-                              ? 'text-emerald-300'
-                              : 'text-slate-400'
-                        }`}>
-                          {item.obv}
-                        </span>
+                        <div className="flex flex-col">
+                          <span className={`text-[11px] ${
+                            item.obv === 'SURGING'
+                              ? 'text-cyan-400 font-bold'
+                              : item.obv === 'ACCUMULATING'
+                                ? 'text-emerald-300'
+                                : 'text-slate-400'
+                          }`}>
+                            {item.obv}
+                          </span>
+                          {item.vol_mult > 0 && (
+                            <span className="text-[10px] font-mono text-cyan-400/90 font-medium">
+                              {item.vol_mult.toFixed(1)}x vol
+                            </span>
+                          )}
+                          {item.volume > 0 && (
+                            <span className="text-[9px] font-mono text-slate-500">
+                              {item.volume >= 1e6 ? `${(item.volume / 1e6).toFixed(1)}M` : item.volume >= 1e3 ? `${(item.volume / 1e3).toFixed(0)}k` : item.volume} shs
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="py-3 px-4 text-center">
                         <button

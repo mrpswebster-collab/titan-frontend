@@ -20,18 +20,18 @@ Top-level React mount and single-page workspace router (`App`) that wraps provid
 ## Shape
 
 - Provider stack: `ErrorBoundary` -> `QueryClientProvider` -> `AuthProvider` -> `App` (`src/main.jsx:12-22`).
-- Initial tab resolver: `resolveInitialTab()` checks `/setup` or `#/setup` -> `FLEET_SETUP`, else `SCANNER` (`src/App.jsx:145-156`).
-- Core state: `activeMainTab`, `theme` (`localStorage.titan_theme`), `activeExchange` (`ASX`/`NYSE`/`LSE`/`TSX`), `activeTier` (`TIER_3`), `activePersona` (`GEOLOGIST`), `selectedTicker` (`src/App.jsx:162-176`).
-- Embedded offline fallback dataset: `MOCK_TICKERS` (`src/App.jsx:54-135`) and `PERSONAS` (`src/App.jsx:137-142`) — used only when live radar data is unavailable.
+- Initial tab resolver: `resolveInitialTab()` checks `/setup` or `#/setup` -> `FLEET_SETUP`, else `SCANNER` (`src/App.jsx:63-74`).
+- Core state: `activeMainTab`, `theme` (`localStorage.titan_theme`), `activeExchange` (`ASX`/`NYSE`/`LSE`/`TSX`), `activeTier` (`TIER_3`), `activePersona` (`GEOLOGIST`), `selectedTicker` (`src/App.jsx:80-92`).
+- Zero-Fake-Data Gate (Rule 27/78): `src/App.jsx:54` permanently eliminates mock/demo ticker fallback arrays; only `PERSONAS` (`src/App.jsx:55-60`) are static UI definitions, and empty/loading radar states render honest empty states instead of synthetic tickers.
 
-Citations: `src/main.jsx:12-22`, `src/App.jsx:54-210`
+Citations: `src/main.jsx:12-22`, `src/App.jsx:54-121`
 
 ## Connected to
 
 - **owns:** Top-level modal toggles (`isFinTechProOpen`, `isBacktestOpen`, `showSetupModal`, `isRunwayOpen`, `isSecurityOpen`, `isCredentialsOpen`, `isGuideOpen`) and tab routing across [pro-cockpit-and-holdings](../views/pro-cockpit-and-holdings.md), [ai-copilot-and-analyst](../views/ai-copilot-and-analyst.md), [fleet-setup-and-wizards](../views/fleet-setup-and-wizards.md).
 - **owned-by:** `index.html` `#root` container via `src/main.jsx:12`.
 - **joins:** [exchange-and-radar-hooks](../hooks/exchange-and-radar-hooks.md), [auth-context](auth-context.md), [api-client](api-client.md), [signal-inception-and-drawer](../views/signal-inception-and-drawer.md).
-- **looks-like-but-is-not:** `titan-quant-system/frontend/src/App.jsx` is a **drifted embedded mirror**, not the source built by `titan-frontend/render.yaml`.
+- **looks-like-but-is-not:** `titan-quant-system/frontend/src/App.jsx` is the **synced embedded mirror** (`feature/sync-ui-parity`), compiled into backend `/portal` (`frontend_dist/`), not the source built by `titan-frontend/render.yaml`.
 
 ## If you change this
 

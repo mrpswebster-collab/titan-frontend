@@ -30,12 +30,12 @@ Citations: `src/hooks/useExchangeStatus.js:8-28`, `src/hooks/useRadarScanner.js:
 
 - **owns:** `useExchangeStatus`, `useRadarScanner`.
 - **owned-by:** `src/hooks/` data-fetching layer.
-- **joins:** [api-client](../core/api-client.md), [query-and-schemas](../core/query-and-schemas.md), [app-shell](../core/app-shell.md) (`src/App.jsx:175-176`), [radar-and-portfolio-sync](../../processes/radar-and-portfolio-sync.md).
-- **looks-like-but-is-not:** `App.jsx`'s `MOCK_TICKERS` (`src/App.jsx:54-135`) is only a static fallback when `useRadarScanner` returns empty/offline.
+- **joins:** [api-client](../core/api-client.md), [query-and-schemas](../core/query-and-schemas.md), [app-shell](../core/app-shell.md) (`src/App.jsx:93-94`), [radar-and-portfolio-sync](../../processes/radar-and-portfolio-sync.md).
+- **looks-like-but-is-not:** Zero-Fake-Data Gate (Rule 27/78) removes all static mock/demo ticker arrays from `src/App.jsx:54`; when `useRadarScanner` is loading or empty, the UI displays honest empty/loading states rather than synthetic tickers.
 
 ## If you change this
 
-- **Hits:** `src/App.jsx:175-203`, `DualClockTelemetryBar.jsx`, `ExchangeSwitcherTabs.jsx`, `tests/unit/hooks.test.jsx`.
+- **Hits:** `src/App.jsx:93-121`, `DualClockTelemetryBar.jsx`, `ExchangeSwitcherTabs.jsx`, `tests/unit/hooks.test.jsx`.
 - **Does not hit:** Authenticated portfolio endpoints (`useFleetPortfolio`, `useInceptionLedger`).
 
 ## Surfaces

@@ -81,18 +81,8 @@ export default function BacktestLabModal({ isOpen, onClose, defaultTicker = 'WA1
       }
     } catch (e) {
       console.warn('Backtest API notice:', e);
-      // Fallback client simulation if offline
-      setResults({
-        ticker,
-        total_return_pct: 249.2,
-        cagr_pct: 28.4,
-        sharpe_ratio: 1.94,
-        max_drawdown_pct: -12.8,
-        win_rate_pct: 63.2,
-        total_trades: 190,
-        profit_factor: 2.45,
-        final_equity: 349200.00
-      });
+      // Zero-Fake-Fallback Law (Rule 27/78): Never fabricate simulated backtest returns when offline
+      setResults(null);
     } finally {
       setIsRunning(false);
     }
@@ -236,7 +226,7 @@ export default function BacktestLabModal({ isOpen, onClose, defaultTicker = 'WA1
                     Simulated Portfolio Growth ($100k Seed):
                   </span>
                   <span className="text-emerald-400 font-bold text-sm">
-                    ${results.final_equity ? results.final_equity.toLocaleString() : '349,200'} (+{results.total_return_pct}%)
+                    {results.final_equity ? `$${results.final_equity.toLocaleString()}` : 'N/A'} ({results.total_return_pct !== undefined ? `${results.total_return_pct >= 0 ? '+' : ''}${results.total_return_pct}%` : 'N/A'})
                   </span>
                 </div>
               </div>

@@ -238,7 +238,7 @@ export default function FleetSetupView({
         ticker: 'DRO',
         action: 'AI BUY',
         shares: 2000,
-        price: 1.25,
+        price: null,
         reason: 'Automated Coiled Spring breakout dry-run simulation'
       }, { token });
       setAgentActionMsg(`Dry-Run Executed! Staged order simulation: ${data?.status || 'SUCCESS'} (Risk Score: PASS).`);

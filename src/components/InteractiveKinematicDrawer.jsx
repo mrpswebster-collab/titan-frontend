@@ -211,12 +211,13 @@ export default function InteractiveKinematicDrawer({
     null;
   const aiDossierText = rawDossierText ? sanitizeText(rawDossierText) : null;
 
-  // Derive Dynamic Adaptive ATR Chase Collar & Gates
-  const livePriceNum = livePrice > 0 ? livePrice : 1.0;
-  const estimatedAtr = Number(data?.atr || (livePriceNum * 0.05));
-  const rawTolerance = 0.40 * (estimatedAtr / livePriceNum);
+  // Derive Dynamic Adaptive ATR Chase Collar & Gates (Zero-Fake-Fallback: never fabricate $1.00 / RSI 54.2 / BULLISH)
+  const hasLivePrice = livePrice > 0;
+  const livePriceNum = hasLivePrice ? livePrice : 0;
+  const estimatedAtr = Number(data?.atr) > 0 ? Number(data.atr) : (hasLivePrice ? livePriceNum * 0.05 : 0);
+  const rawTolerance = hasLivePrice ? 0.40 * (estimatedAtr / livePriceNum) : 0.02;
   const adaptiveChaseTolerance = Math.max(0.010, Math.min(0.035, rawTolerance));
-  const chaseCollarPrice = livePriceNum * (1.0 + adaptiveChaseTolerance);
+  const chaseCollarPrice = hasLivePrice ? livePriceNum * (1.0 + adaptiveChaseTolerance) : 0;
   const chaseCollarPct = (adaptiveChaseTolerance * 100).toFixed(2);
 
   const currentAction = String(data?.signal || data?.status || (isHolding ? 'AI MON' : 'MONITOR')).toUpperCase();
@@ -225,31 +226,36 @@ export default function InteractiveKinematicDrawer({
   const isSell = currentAction.includes('SELL');
 
   // Gate Checks
-  const gateCollarPassed = livePriceNum <= chaseCollarPrice;
+  const gateCollarPassed = hasLivePrice && livePriceNum <= chaseCollarPrice;
   const gateKinematicsPassed = Boolean(data?.macd && (String(data.macd).includes('BULLISH') || String(data.macd).includes('HOOK') || String(data.macd).includes('+')));
   const gateVolumePassed = Boolean(volInfo.verified && volInfo.value >= 1.5);
   const parcelSize = Math.max(500, Math.min(userEquity * 0.15, userEquity * 0.25));
-  const stopFloor = stopLoss > 0 ? stopLoss : (livePriceNum * 0.85);
+  const stopFloor = stopLoss > 0 ? stopLoss : (hasLivePrice ? livePriceNum * 0.85 : 0);
+  const displayRsi = (data?.rsi !== undefined && data?.rsi !== null && data?.rsi !== '' && !isNaN(Number(data.rsi)) && Number(data.rsi) > 0) ? Number(data.rsi).toFixed(1) : 'N/A';
+  const displayMacd = data?.macd ? String(data.macd) : 'UNSCORED';
 
   let whyExplanation = '';
   let triggerCondition = '';
 
   if (isOppB) {
-    whyExplanation = `Opportunity B Ping-Pong Spread Harvest is active in a parallel Donchian corridor (${currencySymbol}${opportunityB?.floor_price?.toFixed(3) || '0.150'} Bid to ${currencySymbol}${opportunityB?.ceiling_price?.toFixed(3) || '0.165'} Ask). The system refuses to chase ask prices under Rule 24. A passive Limit order rests at the Bid Floor to capture a +${opportunityB?.spread_yield_pct?.toFixed(1) || '10.0'}% spread yield after $25 brokerage.`;
-    triggerCondition = `Will execute 100% automated harvest at Ask Ceiling (${currencySymbol}${opportunityB?.ceiling_price?.toFixed(3) || '0.165'}) when market price touches ceiling.`;
+    const oppFloorTxt = opportunityB?.floor_price > 0 ? `${currencySymbol}${Number(opportunityB.floor_price).toFixed(3)}` : 'N/A';
+    const oppCeilTxt = opportunityB?.ceiling_price > 0 ? `${currencySymbol}${Number(opportunityB.ceiling_price).toFixed(3)}` : 'N/A';
+    const oppSpreadTxt = opportunityB?.spread_yield_pct > 0 ? `+${Number(opportunityB.spread_yield_pct).toFixed(1)}%` : 'N/A';
+    whyExplanation = `Opportunity B Ping-Pong Spread Harvest is active in a parallel Donchian corridor (${oppFloorTxt} Bid to ${oppCeilTxt} Ask). The system refuses to chase ask prices under Rule 24. A passive Limit order rests at the Bid Floor targeting ${oppSpreadTxt} spread yield after $25 brokerage.`;
+    triggerCondition = `Will execute 100% automated harvest at Ask Ceiling (${oppCeilTxt}) when market price touches ceiling.`;
   } else if (isBuy) {
-    whyExplanation = `Setup confirmed across all 5 Rule 53 Kinematic Pillars. Volatility coiling (NR7) verified, positive MACD momentum hook active, and verified institutional volume multiple is >= 1.5x. Marketable Limit order staged within the Rule 23/74 Adaptive Collar (${currencySymbol}${chaseCollarPrice.toFixed(2)}).`;
+    whyExplanation = `Setup confirmed across all 5 Rule 53 Kinematic Pillars. Volatility coiling (NR7) verified, positive MACD momentum hook active, and verified institutional volume multiple is >= 1.5x. Marketable Limit order staged within the Rule 23/74 Adaptive Collar (${hasLivePrice ? `${currencySymbol}${chaseCollarPrice.toFixed(2)}` : 'Awaiting Live Quote'}).`;
     triggerCondition = `Execution staged. Half-Kelly parcel (${currencySymbol}${parcelSize.toFixed(0)}) committed with Rule 20/70 wide ATR Chandelier trailing stop floor.`;
   } else if (isSell) {
-    whyExplanation = `Downside exit triggered under Rule 20/70 5-gate exit protocol. Price closed below the ATR Chandelier trailing stop floor (${currencySymbol}${stopLoss.toFixed(2)}) on confirmed closing basis (15:40–16:10 AEDT) or verified fundamental catalyst. Downside capital preservation engaged.`;
+    whyExplanation = `Downside exit triggered under Rule 20/70 5-gate exit protocol. Price closed below the ATR Chandelier trailing stop floor (${stopLoss > 0 ? `${currencySymbol}${stopLoss.toFixed(2)}` : 'N/A'}) on confirmed closing basis (15:40–16:10 AEDT) or verified fundamental catalyst. Downside capital preservation engaged.`;
     triggerCondition = `Liquidating position to return capital 100% to liquid cash pot. Averaging down is permanently banned.`;
   } else {
     if (!gateVolumePassed) {
-      whyExplanation = `System is in Active Capital Preservation Stance. Kinematic indicators are constructive (RSI ${data?.rsi || '54.2'}, positive MACD slope), but intraday volume multiple is currently ${volInfo.label} (Rule 71 requires verified >= 1.50x). The system is holding cash to prevent getting trapped in a morning auction head-fake.`;
-      triggerCondition = `Will automatically trigger AI BUY the moment cumulative intraday volume accelerates past 1.50x average with price inside the ${currencySymbol}${chaseCollarPrice.toFixed(2)} collar.`;
+      whyExplanation = `System is in Active Capital Preservation Stance. Current telemetry: RSI ${displayRsi}, MACD ${displayMacd}, intraday volume multiple ${volInfo.label} (Rule 71 requires verified >= 1.50x). The system is holding cash until verified ignition.`;
+      triggerCondition = `Will automatically trigger AI BUY the moment cumulative intraday volume accelerates past 1.50x average with price inside the ${hasLivePrice ? `${currencySymbol}${chaseCollarPrice.toFixed(2)}` : 'live'} collar.`;
     } else {
       whyExplanation = `System is monitoring price consolidation within the primary kinematic channel. 0.50x Half-Kelly parcel is staged and ready. Holding position with Rule 20/70 wide trailing floor protecting against intraday whip-saw shakeouts.`;
-      triggerCondition = `Exit only on verified closing-basis breach below ${currencySymbol}${stopFloor.toFixed(2)} between 15:40 and 16:10 AEDT.`;
+      triggerCondition = `Exit only on verified closing-basis breach below ${stopFloor > 0 ? `${currencySymbol}${stopFloor.toFixed(2)}` : 'N/A'} between 15:40 and 16:10 AEDT.`;
     }
   }
 
@@ -265,7 +271,7 @@ export default function InteractiveKinematicDrawer({
           <div className="flex items-center gap-2">
             <span className="font-mono text-lg font-bold">{ticker}</span>
             <span className="bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded text-xs font-mono font-bold">
-              {data.conviction || 'C:8'}
+              {data.conviction || 'N/A'}
             </span>
             <span className="text-xs text-slate-400 font-mono">
               {data.exchange || data.currency || 'ASX'}
@@ -414,10 +420,14 @@ export default function InteractiveKinematicDrawer({
                 <div className="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800/80 flex items-center justify-between">
                   <div>
                     <div className="font-bold text-slate-200">2. Kinematic Momentum Vector</div>
-                    <div className="text-[10px] text-slate-400">MACD: {data?.macd || 'BULLISH'} • RSI: {data?.rsi || '54.2'}</div>
+                    <div className="text-[10px] text-slate-400">MACD: {displayMacd} • RSI: {displayRsi}</div>
                   </div>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-800">
-                    CONSTRUCTIVE
+                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                    gateKinematicsPassed
+                      ? 'bg-emerald-950 text-emerald-300 border-emerald-800'
+                      : 'bg-slate-900 text-slate-400 border-slate-700'
+                  }`}>
+                    {gateKinematicsPassed ? 'CONSTRUCTIVE' : 'UNCONFIRMED'}
                   </span>
                 </div>
 
@@ -816,7 +826,7 @@ export default function InteractiveKinematicDrawer({
             {/* Kelly Criterion & Risk Sizing Calculator */}
             <KellySizingCalculator
               ticker={ticker}
-              price={livePrice || 0.05}
+              price={livePrice > 0 ? livePrice : 0}
               currency={data.currency}
               initialEquity={userEquity}
               onApplyUnits={(u) => setOrderUnits(u)}
@@ -828,7 +838,7 @@ export default function InteractiveKinematicDrawer({
               <div>
                 <span className="font-semibold block mb-0.5">2% Slippage Cap Enforced</span>
                 <span className="text-[11px] text-amber-400/80 leading-normal">
-                  Orders are capped at a strict +2.0% marketable limit ceiling ({currencySymbol}{(livePrice * 1.02).toFixed(livePrice < 1 ? 3 : 2)}) with minimum $500 parcel protection.
+                  Orders are capped at a strict +2.0% marketable limit ceiling ({livePrice > 0 ? `${currencySymbol}${(livePrice * 1.02).toFixed(livePrice < 1 ? 3 : 2)}` : 'Awaiting Live Quote'}) with minimum $500 parcel protection.
                 </span>
               </div>
             </div>
@@ -840,12 +850,14 @@ export default function InteractiveKinematicDrawer({
       <div className={`p-4 border-t space-y-2 ${isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#111827] border-slate-800'}`}>
         <button
           type="button"
-          onClick={() => onExecuteOrder(ticker, { ...data, price: livePrice, units: orderUnits })}
-          className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-bold text-xs font-mono tracking-wide shadow-lg shadow-emerald-950 flex items-center justify-center gap-2 transition duration-150"
+          disabled={livePrice <= 0}
+          onClick={() => livePrice > 0 && onExecuteOrder(ticker, { ...data, price: livePrice, units: orderUnits })}
+          className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 disabled:opacity-50 disabled:cursor-not-allowed text-slate-950 font-bold text-xs font-mono tracking-wide shadow-lg shadow-emerald-950 flex items-center justify-center gap-2 transition duration-150"
         >
           <span>
-            STAGE LIMIT BUY ({orderUnits.toLocaleString()} Units @ {currencySymbol}
-            {((livePrice || 0.045) * 1.02).toFixed(livePrice < 1 ? 3 : 2)} MAX CEILING)
+            {livePrice > 0
+              ? `STAGE LIMIT BUY (${orderUnits.toLocaleString()} Units @ ${currencySymbol}${(livePrice * 1.02).toFixed(livePrice < 1 ? 3 : 2)} MAX CEILING)`
+              : 'AWAITING LIVE MARKET QUOTE'}
           </span>
         </button>
       </div>

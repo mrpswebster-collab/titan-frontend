@@ -16,97 +16,62 @@ import {
   ExternalLink
 } from 'lucide-react';
 
-const RUNWAY_TARGETS = [
-  {
-    ticker: 'FAU',
-    name: 'First Au Ltd (ACTIVE)',
-    price: 0.160,
-    change: 6.7,
-    conviction: 'C:9',
-    rsi: 49.5,
-    macd: 'BULLISH_HOOK',
-    obv: 'ACCUMULATING',
-    currency: 'AUD',
-    sector: 'Victorian Goldfields Exploration',
-    kinematics: 'NR7 Volatility Compression + Positive 3-bar MACD slope (+0.042)',
-    geology: 'High-grade Victorian epithermal orogenic reef system (Swifts Creek project)',
-    riskReward: '4.2:1 (ATR Trailing Stop at $0.142, Harvest Milestone at $0.320)'
-  },
-  {
-    ticker: 'UM1',
-    name: 'Unity Metals Ltd (ACTIVE)',
-    price: 0.110,
-    change: 4.8,
-    conviction: 'C:8',
-    rsi: 46.2,
-    macd: 'BULLISH_HOOK',
-    obv: 'SURGING',
-    currency: 'AUD',
-    sector: 'Base & Precious Metals',
-    kinematics: 'Bollinger Band Squeeze with expanding 20-day EMA angle (+18°)',
-    geology: 'Near-surface polymetallic VMS massive sulphide target',
-    riskReward: '3.6:1 (ATR Trailing Stop at $0.098, Harvest Milestone at $0.220)'
-  },
-  {
-    ticker: 'ARN',
-    name: 'Aldoro Resources Limited',
-    price: 0.340,
-    change: 5.2,
-    conviction: 'C:7',
-    rsi: 45.8,
-    macd: 'BULLISH_HOOK',
-    obv: 'SURGING',
-    currency: 'AUD',
-    sector: 'Lithium & Rubidium Exploration',
-    kinematics: 'Coiled spring breakout from 4-week base with surge volume (2.1x)',
-    geology: 'Pegmatite dyke swarm with high-purity rubidium & lithium mica',
-    riskReward: '3.8:1 (ATR Trailing Stop at $0.295, Harvest Milestone at $0.680)'
-  },
-  {
-    ticker: 'WA1',
-    name: 'WA1 Resources Ltd',
-    price: 14.50,
-    change: 8.2,
-    conviction: 'C:9',
-    rsi: 54.1,
-    macd: 'BULLISH_EXPANSION',
-    obv: 'ACCUMULATING',
-    currency: 'AUD',
-    sector: 'West Arunta Niobium Discovery',
-    kinematics: 'Power-thrust kinematic expansion riding 20-day EMA angle (+24°)',
-    geology: 'Luni Carbonatite Tier-1 Niobium discovery with high-grade core',
-    riskReward: '5.1:1 (ATR Trailing Stop at $13.20, Harvest Milestone at $29.00)'
-  }
-];
-
+// Zero-Fake-Fallback Law (Rule 27/78): Never embed static demo ticker arrays with hardcoded prices.
 export default function SequencedTradingRunwayModal({
   isOpen,
   onClose,
   activeExchange = 'ASX',
   exchangeData = {},
+  liveTargets = [],
   userSession = null,
   onStageOrder,
   theme = 'dark'
 }) {
+  const validTargets = Array.isArray(liveTargets)
+    ? liveTargets.filter((t) => Number(t?.price) > 0)
+    : [];
   const [currentStep, setCurrentStep] = useState(1);
-  const [selectedStock, setSelectedStock] = useState(RUNWAY_TARGETS[0]);
+  const [selectedTickerSym, setSelectedTickerSym] = useState('');
   const [parcelSizePct, setParcelSizePct] = useState(10); // 10% of portfolio
   const [orderStagedSuccess, setOrderStagedSuccess] = useState(false);
 
   if (!isOpen) return null;
 
+  const selectedStock =
+    validTargets.find((t) => t.ticker === selectedTickerSym) ||
+    validTargets[0] ||
+    null;
+  const setSelectedStock = (stock) => setSelectedTickerSym(stock?.ticker || '');
+
   const isLight = theme === 'light';
   const exMeta = exchangeData?.[activeExchange] || {
-    name: 'Australian Securities Exchange',
+    name: 'Exchange Feed',
     session_phase: 'CLOSED',
     is_open: false,
-    local_time: '10:00:00'
+    local_time: '—'
   };
 
+  if (!selectedStock) {
+    return (
+      <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className={`max-w-lg w-full rounded-2xl border p-6 space-y-4 ${isLight ? 'bg-white border-slate-200 text-slate-900' : 'bg-[#0f172a] border-slate-800 text-slate-100'}`}>
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold flex items-center gap-2"><Zap className="w-4 h-4 text-emerald-400" /> Sequenced Trading Action Runway</h2>
+            <button type="button" onClick={onClose} className="p-1 rounded-lg hover:bg-slate-800"><X className="w-4 h-4" /></button>
+          </div>
+          <p className="text-xs text-slate-400">
+            No live-quoted radar targets are loaded for <strong>{activeExchange}</strong> yet. Wait for the live Market Data Hub sync to complete — static demo prices are permanently disabled under Rule 27/78.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const RUNWAY_TARGETS = validTargets;
   const startingCap = userSession?.startingCapital || 25000;
   const parcelValue = (startingCap * (parcelSizePct / 100));
   const chaseLimitPrice = +(selectedStock.price * 1.02).toFixed(4); // 2% chase cap
-  const estimatedUnits = Math.floor(parcelValue / chaseLimitPrice);
+  const estimatedUnits = chaseLimitPrice > 0 ? Math.floor(parcelValue / chaseLimitPrice) : 0;
 
   const handleExecuteStage = () => {
     if (onStageOrder) {

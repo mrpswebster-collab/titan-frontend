@@ -27,7 +27,7 @@ Walkable edit graph for `titan-frontend` (`titan-customer-ui`). Source code stay
 
 ## Name collisions (read before editing)
 
-- **Standalone UI vs Embedded Mirror:** `titan-frontend` (this repo, Render static site) != `titan-quant-system/frontend/` (drifted mirror compiled by backend CI into `frontend_dist/`).
+- **Standalone UI vs Embedded Mirror:** `titan-frontend` (this repo, Render static site) and `titan-quant-system/frontend/` (embedded mirror compiled by backend CI into `frontend_dist/`) are at **synced parity** (`feature/sync-ui-parity`), though still deployed independently.
 - **AI Copilot vs AI Analyst Terminal:** `AICopilotView.jsx` is a client-side prompt/inspector UI (0 live HTTP calls); `AIAnalystTerminalView.jsx` makes live `POST /api/v2/agent/analyze` calls.
 - **Institutional Gate vs Legacy Auth Modals:** `InstitutionalGateAndSetupWizard.jsx` is the live PIN/Google/Drive onboarding gate; `CustomerAuthModal.jsx`, `SupabaseAuthModal.jsx`, `ProtectedRoute.jsx`, and `EnclaveDropdownMenu.jsx` are **leftover** (unimported by `App.jsx`).
 - **Sentinel Status vs Agent Stream:** `useSentinelStatus.js` polls live `GET /api/v2/sentinel/status` (30s heartbeat/initial events in `FleetSetupView.jsx:51`); continuous push daemon events arrive via `EventSource` on `/api/v2/agent/stream` (`FleetSetupView.jsx:161`).

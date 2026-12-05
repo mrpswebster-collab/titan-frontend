@@ -87,27 +87,11 @@ export default function PortfolioHoldingsView({
     }
   };
 
-  const defaultAdminWorkbooks = [
-    { id: 'ALL', name: 'All Connected Fleet Workbooks (Consolidated)', exchange: 'GLOBAL', currency: 'AUD', equity: 72420.00, cash: 44950.00, openPositions: 6, dayPl: 1195.00, dayPlPct: 1.65 },
-    { id: 'ai-trader-workbook', name: 'AI_trader_ ASX QUANT V125 (Moonshots)', exchange: 'ASX', currency: 'AUD', equity: 11250.00, cash: 7450.00, openPositions: 2, dayPl: 225.00, dayPlPct: 2.04 },
-    { id: 'pennymines-workbook', name: 'pennymines_ ASX QUANT V125 (Coiled Springs)', exchange: 'ASX', currency: 'AUD', equity: 21170.00, cash: 15220.00, openPositions: 1, dayPl: 410.00, dayPlPct: 1.97 },
-    { id: 'special-workbook', name: 'SPECIAL_WORKBOOK (Coiled Spring Sniper)', exchange: 'ASX', currency: 'AUD', equity: 15000.00, cash: 8480.00, openPositions: 2, dayPl: 190.00, dayPlPct: 1.27 },
-    { id: '100-asx-workbook', name: '100_ASX QUANT V125 (Bluechip Watchlist)', exchange: 'ASX', currency: 'AUD', equity: 25000.00, cash: 13800.00, openPositions: 1, dayPl: 370.00, dayPlPct: 1.48 }
-  ];
-
-  const defaultAdminHoldings = [
-    { ticker: 'FAU', company: 'First Au Ltd', workbook: 'ai-trader-workbook', exchange: 'ASX', currency: 'AUD', units: 50000, avgCost: 0.140, livePrice: 0.160, marketValue: 8000.00, plDollar: 1000.00, plPct: 14.29, dayChangePct: 3.2, stopLoss: 0.135, status: 'ACTIVE', vol_mult: 2.1, vol_verified: true, bought_at: '2024-04-10', daysHeld: 24 },
-    { ticker: 'UM1', company: 'Unity Metals Ltd', workbook: 'ai-trader-workbook', exchange: 'ASX', currency: 'AUD', units: 65000, avgCost: 0.095, livePrice: 0.110, marketValue: 7150.00, plDollar: 975.00, plPct: 15.79, dayChangePct: 4.8, stopLoss: 0.088, status: 'ACTIVE', vol_mult: 2.4, vol_verified: true, bought_at: '2024-04-18', daysHeld: 16 },
-    { ticker: 'WIA', company: 'Wia Gold Limited', workbook: 'pennymines-workbook', exchange: 'ASX', currency: 'AUD', units: 110000, avgCost: 0.115, livePrice: 0.145, marketValue: 15950.00, plDollar: 3300.00, plPct: 26.09, dayChangePct: 5.1, stopLoss: 0.125, status: 'TRAILING_STOP', vol_mult: 2.8, vol_verified: true, bought_at: '2024-03-20', daysHeld: 45 },
-    { ticker: 'SXG', company: 'Southern Cross Gold', workbook: 'special-workbook', exchange: 'ASX', currency: 'AUD', units: 8500, avgCost: 2.65, livePrice: 3.10, marketValue: 26350.00, plDollar: 3825.00, plPct: 16.98, dayChangePct: 2.6, stopLoss: 2.75, status: 'COILED_HOLD', vol_mult: 1.9, vol_verified: true, bought_at: '2024-03-01', daysHeld: 64 },
-    { ticker: 'NST', company: 'Northern Star Resources Ltd', workbook: 'special-workbook', exchange: 'ASX', currency: 'AUD', units: 35, avgCost: 10.75, livePrice: 25.65, marketValue: 897.75, plDollar: 521.50, plPct: 138.60, dayChangePct: 1.8, stopLoss: 22.80, status: 'FREE_CARRY_ACTIVE', vol_mult: 1.7, vol_verified: true, bought_at: '2023-11-12', daysHeld: 174 },
-    { ticker: 'CSL', company: 'CSL Limited', workbook: '100-asx-workbook', exchange: 'ASX', currency: 'AUD', units: 115, avgCost: 284.00, livePrice: 298.50, marketValue: 34327.50, plDollar: 1667.50, plPct: 5.11, dayChangePct: 1.1, stopLoss: 272.00, status: 'FORTRESS_CORE', vol_mult: 1.5, vol_verified: true, bought_at: '2024-01-15', daysHeld: 110 }
-  ];
-
+  // Zero-Fake-Fallback Law (Rule 27/78): Never seed hardcoded demo workbooks or holdings.
   const [selectedWorkbook, setSelectedWorkbook] = useState('ALL');
   const [activeSubTab, setActiveSubTab] = useState('ACTIVE_HOLDINGS'); // 'ACTIVE_HOLDINGS' | 'SIGNAL_INCEPTION'
-  const [workbooks, setWorkbooks] = useState(() => (isAdminSession ? defaultAdminWorkbooks : []));
-  const [holdings, setHoldings] = useState(() => (isAdminSession ? defaultAdminHoldings : []));
+  const [workbooks, setWorkbooks] = useState([]);
+  const [holdings, setHoldings] = useState([]);
   const [accessTier, setAccessTier] = useState(() => (isAdminSession ? 'SUPERADMIN_FLEET' : 'ISOLATED_CLIENT_ENCLAVE'));
   const { data: fleetData, isLoading, refetch: refetchFleet } = useFleetPortfolio(userSession?.idToken);
   const loading = isLoading;
@@ -198,7 +182,7 @@ export default function PortfolioHoldingsView({
         setWorkbooks(fleetData.workbooks);
       }
       if (Array.isArray(fleetData.holdings)) {
-        setHoldings(fleetData.holdings.length > 0 || !isAdminSession ? fleetData.holdings : defaultAdminHoldings);
+        setHoldings(fleetData.holdings);
       }
       setAccessTier(fleetData.access_tier || (isAdminSession ? 'SUPERADMIN_FLEET' : 'ISOLATED_CLIENT_ENCLAVE'));
       if (fleetData.workbooks?.length > 0 && selectedWorkbook === 'ALL' && fleetData.access_tier !== 'SUPERADMIN_FLEET') {
@@ -265,29 +249,38 @@ export default function PortfolioHoldingsView({
       : holdings.filter(h => h.workbook === selectedWorkbook);
   }, [holdings, selectedWorkbook]);
 
-  // Aggregate Banking Strip Totals (Today's P&L and Total Since-Purchase P&L)
+  // Aggregate Banking Strip Totals (Today's P&L, If-Sold Unrealized P&L, and Closed Realized P&L)
   const summaryStats = useMemo(() => {
     let totalCostBasis = 0;
     let totalMarketVal = 0;
     let totalUnrealizedPl = 0;
+    let totalNetProceedsIfSold = 0;
+    let totalNetPlIfSold = 0;
     let summedDayPl = 0;
+    let summedPrevMktVal = 0;
     let hasHoldingDayPl = false;
 
     filteredHoldings.forEach((pos) => {
       const units = Number(pos.units || 0);
       const avgCost = Number(pos.avgCost || pos.entryPrice || 0);
       const livePrice = Number(pos.livePrice || pos.price || 0);
+      const prevClose = Number(pos.prevClose || 0);
       const costBasis = Number(pos.costBasis || (units * avgCost));
       const mktVal = Number(pos.marketValue || (units * livePrice));
       const plDollar = pos.plDollar !== undefined ? Number(pos.plDollar) : (mktVal - costBasis);
+      const netProceeds = pos.netProceedsIfSold !== undefined ? Number(pos.netProceedsIfSold) : Math.max(0, mktVal - 5);
+      const netPlSold = pos.netPlIfSold !== undefined ? Number(pos.netPlIfSold) : (netProceeds - costBasis);
 
       totalCostBasis += costBasis;
       totalMarketVal += mktVal;
       totalUnrealizedPl += plDollar;
+      totalNetProceedsIfSold += netProceeds;
+      totalNetPlIfSold += netPlSold;
 
       const dPl = pos.dayPlDollar ?? pos.dayChangeDollar ?? pos.day_pl;
-      if (dPl !== undefined && dPl !== null) {
+      if (dPl !== undefined && dPl !== null && pos.hasDayChange !== false) {
         summedDayPl += Number(dPl);
+        summedPrevMktVal += prevClose > 0 ? (units * prevClose) : mktVal;
         hasHoldingDayPl = true;
       }
     });
@@ -298,11 +291,21 @@ export default function PortfolioHoldingsView({
     const totalSincePurchasePct = totalCostBasis > 0 ? (totalUnrealizedPl / totalCostBasis) * 100 : 0;
 
     const dayPlDollar = hasHoldingDayPl ? summedDayPl : Number(activeWb.dayPl || 0);
-    const dayPlPct = activeWb.dayPlPct !== undefined && Number(activeWb.dayPlPct) !== 0
-      ? Number(activeWb.dayPlPct)
-      : equity > 0
-        ? (dayPlDollar / equity) * 100
-        : 0;
+    const dayPlPct = hasHoldingDayPl && summedPrevMktVal > 0
+      ? (dayPlDollar / summedPrevMktVal) * 100
+      : activeWb.dayPlPct !== undefined && Number(activeWb.dayPlPct) !== 0
+        ? Number(activeWb.dayPlPct)
+        : investedValue > 0
+          ? (dayPlDollar / investedValue) * 100
+          : 0;
+
+    const realizedPnl = Number(activeWb.realizedPnl ?? 0);
+    const totalNetPnl = activeWb.totalNetPnl !== undefined
+      ? Number(activeWb.totalNetPnl)
+      : (realizedPnl + totalUnrealizedPl);
+    const totalClosedTrades = Number(activeWb.totalClosedTrades ?? 0);
+    const wins = Number(activeWb.wins ?? 0);
+    const losses = Number(activeWb.losses ?? 0);
 
     return {
       equity,
@@ -311,10 +314,18 @@ export default function PortfolioHoldingsView({
       totalCostBasis,
       totalUnrealizedPl,
       totalSincePurchasePct,
+      totalNetProceedsIfSold,
+      totalNetPlIfSold,
       dayPlDollar,
-      dayPlPct
+      dayPlPct,
+      realizedPnl,
+      totalNetPnl,
+      totalClosedTrades,
+      wins,
+      losses,
+      lastSync: activeWb.lastSync || fleetData?.synced_at || null
     };
-  }, [filteredHoldings, activeWb]);
+  }, [filteredHoldings, activeWb, fleetData]);
 
   // Ideology Income Efficiency Analysis (Coiled Springs vs Moonshots vs Bluechips vs Reserve)
   const ideologyStats = useMemo(() => {
@@ -334,7 +345,8 @@ export default function PortfolioHoldingsView({
       const costBasis = Number(h.costBasis || (units * avgCost));
       const marketValue = Number(h.marketValue || (units * livePrice));
       const pl = h.plDollar !== undefined ? Number(h.plDollar) : (marketValue - costBasis);
-      const days = Number(h.daysHeld ?? h.days_held ?? 30);
+      const rawDays = h.daysHeld ?? h.days_held ?? computeDaysSince(h.bought_at || h.entryDate);
+      const days = Math.max(1, Number(rawDays || 1));
 
       target.totalPl += pl;
       target.totalCost += costBasis;
@@ -373,7 +385,7 @@ export default function PortfolioHoldingsView({
     <div
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6"
+      className="max-w-7xl mx-auto px-4 py-6 space-y-6"
     >
       {/* 1. Emergency Stopped Workbooks Sentinel Status Bar */}
       {hasHaltedWorkbooks ? (
@@ -591,23 +603,33 @@ export default function PortfolioHoldingsView({
           </div>
         </div>
 
-        {/* Card 5: Total Since-Purchase P&L ($ & %) */}
+        {/* Card 5: If Sold Now (Open P&L + Closed Realized P&L) */}
         <div className={`rounded-2xl border p-4 transition ${cardBg}`}>
-          <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">Total Since-Purchase P&amp;L</div>
+          <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">If Sold Now (Open P&amp;L)</div>
           <div className={`text-xl font-bold font-mono mt-1 flex items-center gap-1 ${
-            summaryStats.totalUnrealizedPl >= 0 ? 'text-emerald-400' : 'text-rose-400'
+            summaryStats.totalNetPlIfSold >= 0 ? 'text-emerald-400' : 'text-rose-400'
           }`}>
-            {summaryStats.totalUnrealizedPl >= 0 ? <ArrowUpRight className="w-4 h-4 shrink-0" /> : <ArrowDownRight className="w-4 h-4 shrink-0" />}
+            {summaryStats.totalNetPlIfSold >= 0 ? <ArrowUpRight className="w-4 h-4 shrink-0" /> : <ArrowDownRight className="w-4 h-4 shrink-0" />}
             <span>
-              {summaryStats.totalUnrealizedPl >= 0 ? '+' : ''}${summaryStats.totalUnrealizedPl.toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              {summaryStats.totalNetPlIfSold >= 0 ? '+' : ''}${summaryStats.totalNetPlIfSold.toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </span>
           </div>
-          <div className="text-[10px] font-mono mt-2 flex items-center justify-between">
+          <div className="text-[10px] font-mono mt-1.5 flex items-center justify-between">
             <span className={summaryStats.totalSincePurchasePct >= 0 ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
-              {summaryStats.totalSincePurchasePct >= 0 ? '+' : ''}{summaryStats.totalSincePurchasePct.toFixed(2)}% Total Return
+              {summaryStats.totalSincePurchasePct >= 0 ? '+' : ''}{summaryStats.totalSincePurchasePct.toFixed(2)}% Open
             </span>
-            <span className="text-slate-500">Since Entry</span>
+            <span className="text-slate-400">
+              Net Cash: ${summaryStats.totalNetProceedsIfSold.toLocaleString('en-AU', { maximumFractionDigits: 0 })}
+            </span>
           </div>
+          {summaryStats.totalClosedTrades > 0 && (
+            <div className="text-[10px] font-mono mt-1 pt-1 border-t border-slate-800/80 flex items-center justify-between">
+              <span className="text-slate-400">Closed ({summaryStats.totalClosedTrades}):</span>
+              <span className={summaryStats.realizedPnl >= 0 ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
+                {summaryStats.realizedPnl >= 0 ? '+' : ''}${summaryStats.realizedPnl.toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </span>
+            </div>
+          )}
         </div>
       </div>
 
@@ -708,16 +730,43 @@ export default function PortfolioHoldingsView({
                 </h2>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={fetchFleetData}
-              className={`p-1.5 px-2.5 rounded-lg text-xs flex items-center gap-1.5 font-mono transition border ${
-                isLight ? 'bg-white hover:bg-slate-50 border-slate-300 text-slate-700' : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-300'
-              }`}
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-emerald-400' : ''}`} />
-              <span>Sync Ledger</span>
-            </button>
+            <div className="flex items-center gap-2 flex-wrap">
+              {(() => {
+                const isDegraded = fleetData?.data_freshness === 'DEGRADED';
+                const provs = (fleetData?.providers_used || [])
+                  .filter(p => !String(p).includes('STALE'))
+                  .map(p => String(p)
+                    .replace('EODHD_PAID', 'PAID EODHD')
+                    .replace('ALPHAVANTAGE_PAID', 'PAID ALPHAVANTAGE')
+                    .replace('FINNHUB_PAID', 'PAID FINNHUB')
+                    .replace('YAHOO_V8', 'YAHOO LIVE')
+                    .replace('ASX_MARKIT', 'ASX OFFICIAL')
+                  );
+                const provLabel = provs.length > 0 ? provs.join(' • ') : 'MULTI-VENDOR';
+                if (isDegraded) {
+                  return (
+                    <span className="text-[10px] font-mono font-bold text-amber-300 bg-amber-500/15 border border-amber-500/40 px-2 py-1 rounded-lg">
+                      ⚠️ DEGRADED FEED (FALLBACK)
+                    </span>
+                  );
+                }
+                return summaryStats.lastSync ? (
+                  <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2 py-1 rounded-lg">
+                    LIVE • {provLabel} • {new Date(summaryStats.lastSync).toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                  </span>
+                ) : null;
+              })()}
+              <button
+                type="button"
+                onClick={fetchFleetData}
+                className={`p-1.5 px-2.5 rounded-lg text-xs flex items-center gap-1.5 font-mono transition border ${
+                  isLight ? 'bg-white hover:bg-slate-50 border-slate-300 text-slate-700' : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-300'
+                }`}
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-emerald-400' : ''}`} />
+                <span>Sync Ledger</span>
+              </button>
+            </div>
           </div>
 
           {/* Informational banner when All Fleet Workbooks is selected */}
@@ -809,7 +858,7 @@ export default function PortfolioHoldingsView({
                         catastropheFloor,
                         shield,
                         volInfo,
-                        conviction: pos.conviction || 'C:9',
+                        conviction: pos.conviction || 'C:0',
                         currency: pos.currency || currencyInput,
                         initialDrawerTab: 'POSITION'
                       })
@@ -850,23 +899,25 @@ export default function PortfolioHoldingsView({
 
                     <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800/60 text-[10px]">
                       <div>
-                        <span className="text-slate-400 block">Mkt Value</span>
+                        <span className="text-slate-400 block">If Sold Net</span>
                         <span className={`font-bold ${textPrimary}`}>
-                          ${marketValue.toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          ${(pos.netProceedsIfSold ?? Math.max(0, marketValue - 5)).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </span>
                       </div>
                       <div>
-                        <span className="text-slate-400 block">ATR / Floor</span>
+                        <span className="text-slate-400 block">Today P&amp;L</span>
+                        <span className={`font-bold ${dayChangeDollar >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                          {hasDayChange ? `${dayChangeDollar >= 0 ? '+' : ''}$${dayChangeDollar.toFixed(2)} (${dayChangePct >= 0 ? '+' : ''}${dayChangePct.toFixed(1)}%)` : '$0.00'}
+                        </span>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-slate-400 block">Floor / Cap</span>
                         <span className="text-amber-400 font-bold">
                           ${stopLoss > 0 ? stopLoss.toFixed(stopLoss < 1 ? 3 : 2) : '—'}
                         </span>
                         <span className="text-rose-400 ml-1">
                           / ${catastropheFloor > 0 ? catastropheFloor.toFixed(catastropheFloor < 1 ? 3 : 2) : '—'}
                         </span>
-                      </div>
-                      <div className="text-right">
-                        <span className="text-slate-400 block">Shield</span>
-                        <span className="text-emerald-400 font-bold">{shield.label}</span>
                       </div>
                     </div>
 
@@ -923,10 +974,13 @@ export default function PortfolioHoldingsView({
 
                     // Day Change ($ and %) vs previous session close
                     const hasDayChange =
-                      pos.dayPlDollar !== undefined ||
-                      pos.dayChangeDollar !== undefined ||
-                      pos.dayChangePct !== undefined ||
-                      pos.day_change_pct !== undefined;
+                      pos.hasDayChange === true ||
+                      (pos.hasDayChange !== false && (
+                        pos.dayPlDollar !== undefined ||
+                        pos.dayChangeDollar !== undefined ||
+                        pos.dayChangePct !== undefined ||
+                        pos.day_change_pct !== undefined
+                      ));
                     const dayChangePct = Number(pos.dayChangePct ?? pos.day_change_pct ?? 0);
                     const dayChangeDollar =
                       pos.dayPlDollar !== undefined
@@ -934,6 +988,12 @@ export default function PortfolioHoldingsView({
                         : pos.dayChangeDollar !== undefined
                           ? Number(pos.dayChangeDollar)
                           : (marketValue * (dayChangePct / 100));
+                    const netProceedsIfSold = pos.netProceedsIfSold !== undefined
+                      ? Number(pos.netProceedsIfSold)
+                      : Math.max(0, marketValue - 5);
+                    const netPlIfSold = pos.netPlIfSold !== undefined
+                      ? Number(pos.netPlIfSold)
+                      : (netProceedsIfSold - costBasis);
 
                     // Purchase Date & Days Held
                     const rawBoughtAt = pos.bought_at || pos.boughtAt || pos.entryDate || pos.entry_date || null;
@@ -979,7 +1039,7 @@ export default function PortfolioHoldingsView({
                             catastropheFloor,
                             shield,
                             volInfo,
-                            conviction: pos.conviction || 'C:9',
+                            conviction: pos.conviction || 'C:0',
                             currency: pos.currency || currencyInput,
                             initialDrawerTab: 'POSITION'
                           })
@@ -1046,12 +1106,15 @@ export default function PortfolioHoldingsView({
                           </div>
                         </td>
 
-                        {/* 4. Market Value */}
+                        {/* 4. Market Value & Net Proceeds If Sold */}
                         <td className="py-3.5 px-3 text-right">
                           <div className={`font-bold ${textPrimary}`}>
                             ${marketValue.toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </div>
-                          <div className={`text-[10px] mt-0.5 ${textMuted}`}>
+                          <div className="text-[10px] mt-0.5 text-cyan-400">
+                            If Sold Net: ${netProceedsIfSold.toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </div>
+                          <div className={`text-[9px] mt-0.5 ${textMuted}`}>
                             {summaryStats.equity > 0 ? `${((marketValue / summaryStats.equity) * 100).toFixed(1)}% of Equity` : 'Active Parcel'}
                           </div>
                         </td>
@@ -1075,10 +1138,15 @@ export default function PortfolioHoldingsView({
                           )}
                         </td>
 
-                        {/* 6. Total Since-Purchase P&L & Capital Velocity */}
+                        {/* 6. Total Since-Purchase P&L (If Sold) & Capital Velocity */}
                         <td className="py-3.5 px-3 text-right">
                           <div className={`font-bold ${plDollar >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                             {plDollar >= 0 ? '+' : ''}${plDollar.toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </div>
+                          <div className="text-[9px] text-slate-400 mt-0.5">
+                            If Sold: <span className={netPlIfSold >= 0 ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
+                              {netPlIfSold >= 0 ? '+' : ''}${netPlIfSold.toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </span>
                           </div>
                           <div className="mt-0.5 flex justify-end">
                             <span className={`px-1.5 py-0.2 rounded text-[10px] font-bold border ${

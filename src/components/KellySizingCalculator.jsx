@@ -42,7 +42,7 @@ export default function KellySizingCalculator({ ticker, price, currency = 'AUD',
   // Cap at 15% maximum risk allocation per trade for institutional safety
   const finalAllocationPct = Math.min(effectiveFraction, 0.15);
   const allocationAmount = Math.round(equity * finalAllocationPct);
-  const currentPrice = price || 1.0;
+  const currentPrice = Number(price) > 0 ? Number(price) : 0;
   const recommendedUnits = currentPrice > 0 ? Math.floor(allocationAmount / currentPrice) : 0;
 
   return (

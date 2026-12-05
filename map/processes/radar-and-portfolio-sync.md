@@ -14,7 +14,7 @@ Continuously synchronizes public exchange/radar feeds and authenticated per-tena
 
 ## Input -> Movement -> Output
 
-`App`, `ProCockpitView`, and `SignalInceptionView` invoke React Query hooks parameterized by `activeExchange`, `workbook`, and session `token`. Each hook delegates to `apiClient.get(...)` with exponential backoff and CSRF/Bearer headers, storing results in `queryClient` and updating sync timestamps (`dataUpdatedAt` / `radarData.timestamp_utc`). Views render bounded tier lists (<=25 items/tier) or fall back cleanly to offline state (`MOCK_TICKERS` / `EMPTY_ARRAY`) without crashing.
+`App`, `ProCockpitView`, and `SignalInceptionView` invoke React Query hooks parameterized by `activeExchange`, `workbook`, and session `token`. Each hook delegates to `apiClient.get(...)` with exponential backoff and CSRF/Bearer headers, storing results in `queryClient` and updating sync timestamps (`dataUpdatedAt` / `radarData.timestamp_utc`). Views render bounded tier lists (<=25 items/tier) and enforce the Zero-Fake-Data Gate (Rule 27/78): offline or empty feeds render honest empty states (`[]` / loading telemetry) with zero synthetic mock ticker fallbacks.
 
 ## Why this shape
 
@@ -22,10 +22,10 @@ Polling through shared TanStack Query keys deduplicates overlapping component re
 
 ## Steps
 
-1. `App.jsx:175-176` calls `useExchangeStatus()` (`GET /api/v2/exchanges/status`) and `useRadarScanner(activeExchange)` (`GET /api/v2/scanner/radar?exchange=<EX>`).
-2. `App.jsx:183-203` computes live sync freshness badge from `radarData.timestamp_utc` / `dataUpdatedAt` on a 1s UI clock tick.
-3. `ProCockpitView.jsx:167` calls `useFleetPortfolio(userSession?.idToken)` (`GET /api/v2/portfolio/fleet`) to render tenant cash pots, open equity, and Anti-Churn Shield badges.
-4. `SignalInceptionView.jsx:74` calls `useInceptionLedger(wb, token)` (`GET /api/v2/portfolio/inception?workbook=<wb>`) and formats volume with `formatVerifiedVolMult` (`Vol: N/A` for unverified volume).
+1. `App.jsx:93-94` calls `useExchangeStatus()` (`GET /api/v2/exchanges/status`) and `useRadarScanner(activeExchange)` (`GET /api/v2/scanner/radar?exchange=<EX>`).
+2. `App.jsx:101-121` computes live sync freshness badge from `radarData.timestamp_utc` / `dataUpdatedAt` on a 1s UI clock tick.
+3. `ProCockpitView.jsx:81` calls `useFleetPortfolio(userSession?.idToken)` (`GET /api/v2/portfolio/fleet`) to render tenant cash pots, open equity, live Yahoo intraday Day P&L, and Anti-Churn Shield badges.
+4. `SignalInceptionView.jsx:74` calls `useInceptionLedger(token, wb)` (`GET /api/v2/portfolio/inception?workbook=<wb>`) and formats volume with `formatVerifiedVolMult` (`Vol: N/A` for unverified volume).
 
 ## If you change this
 

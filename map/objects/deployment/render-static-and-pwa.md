@@ -31,7 +31,7 @@ Citations: `render.yaml:1-29`, `package.json:1-42`, `public/_headers`, `public/s
 - **owns:** Production static hosting rules, browser CSP allowlist, PWA installability.
 - **owned-by:** Render cloud deployment (`mrpswebster-collab/titan-frontend`).
 - **joins:** [api-client](../core/api-client.md) (must match `connect-src` host), [auth-context](../core/auth-context.md) (`supabase.co`), `titan-quant-system/app/main.py:37-44` (CORS regex `^https://(titan-frontend[a-z0-9-]*|asx-quant-brain[a-z0-9-]*)\.onrender\.com$`).
-- **looks-like-but-is-not:** `titan-quant-system/frontend/render.yaml` belongs to the drifted embedded mirror; backend `/portal` serves `titan-quant-system/frontend_dist/` statically from FastAPI (`app/main.py:78-80`), bypassing this Render static service.
+- **looks-like-but-is-not:** `titan-quant-system/frontend/render.yaml` belongs to the synced embedded mirror (`feature/sync-ui-parity`); backend `/portal` serves `titan-quant-system/frontend_dist/` statically from FastAPI (`app/main.py:78-80`), bypassing this Render static service.
 
 ## If you change this
 

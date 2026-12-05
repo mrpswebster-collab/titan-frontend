@@ -20,8 +20,8 @@ import { sanitizeText } from '../lib/sanitize';
 const DEFAULT_TARGETS_BY_EXCHANGE = {
   ASX: [
     { ticker: 'WA1', name: 'WA1 Resources Ltd', sector: 'MINING', persona: 'Materials, Mining & Exploration (Geologist / Assay Auditor)' },
-    { ticker: 'FAU', name: 'First Au Ltd (Active)', sector: 'MINING', persona: 'Materials, Mining & Exploration (Geologist / Assay Auditor)' },
-    { ticker: 'UM1', name: 'Unity Metals Ltd (Active)', sector: 'MINING', persona: 'Materials, Mining & Exploration (Geologist / Assay Auditor)' },
+    { ticker: 'FAU', name: 'First Au Ltd', sector: 'MINING', persona: 'Materials, Mining & Exploration (Geologist / Assay Auditor)' },
+    { ticker: 'UM1', name: 'Unity Metals Ltd', sector: 'MINING', persona: 'Materials, Mining & Exploration (Geologist / Assay Auditor)' },
     { ticker: 'DRO', name: 'Droneshield Limited', sector: 'TECH', persona: 'Technology, Defense & SaaS (Momentum Growth Specialist)' },
     { ticker: 'SCP', name: 'Scalare Partners', sector: 'TECH', persona: 'Technology, Defense & SaaS (Momentum Growth Specialist)' },
     { ticker: 'ARN', name: 'Aldoro Resources', sector: 'MINING', persona: 'Materials, Mining & Exploration (Geologist / Assay Auditor)' },
@@ -108,23 +108,9 @@ export default function AIAnalystTerminalView({
   const [holdings, setHoldings] = useState([]);
   const [loadingFleet, setLoadingFleet] = useState(false);
 
-  // Analysis state
+  // Analysis state (Zero-Fake-Fallback: never pre-populate fabricated dossiers or prices)
   const [loading, setLoading] = useState(false);
-  const [dossier, setDossier] = useState({
-    ticker: 'WA1',
-    exchange: 'ASX',
-    directive: 'AI BUY',
-    conviction_score: 'C:9',
-    persona_applied: 'Exploration Geologist & Assay Auditor',
-    intelligence_thesis: 'Assay drill disclosure on WA1 exhibits exceptional grade-thickness continuity in West Arunta Luni carbonatite. Intercept widths (42m @ 2.4% Nb2O5) confirm world-class high-grade niobium mineralisation. Spot commodity pricing remains accretive. Estimated cash runway exceeds 14 months post-institutional placement, eliminating near-term capital raise dilution risk.',
-    key_catalyst: 'Phase 2 step-out diamond drilling assay results & maiden resource estimate.',
-    kinematics: {
-      macd_hook: 'BULLISH_HOOK',
-      rsi_14: 48.2,
-      obv_status: 'ACCUMULATING',
-      chase_limit_ceiling: 14.79
-    }
-  });
+  const [dossier, setDossier] = useState(null);
 
   // Fetch workbooks & holdings to populate dropdown from real user ledger
   const fetchWorkbookHoldings = async () => {
@@ -197,11 +183,12 @@ export default function AIAnalystTerminalView({
 
     setLoading(true);
     try {
+      // Zero-Fake-Fallback: never send a hardcoded price; backend resolves live/EOD market quote
       const data = await apiClient.post('/api/v2/agent/analyze', {
         ticker: targetTicker,
         exchange,
         sector_persona: persona,
-        price: 14.50
+        price: null
       }, {
         token: userSession?.idToken
       });
@@ -221,7 +208,7 @@ export default function AIAnalystTerminalView({
   const textMuted = isLight ? 'text-slate-500' : 'text-slate-400';
 
   return (
-    <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <div className="max-w-5xl mx-auto px-4 py-6 space-y-6">
       
       {/* 1. Header & Configuration Card */}
       <div className={`rounded-2xl border p-5 sm:p-6 shadow-xl transition-all ${cardBg}`}>
@@ -436,15 +423,20 @@ export default function AIAnalystTerminalView({
           isLight ? 'bg-white border-purple-200 shadow-purple-500/10' : 'bg-[#111827] border-purple-900/40'
         }`}>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 flex-wrap">
               <span className={`font-mono text-2xl font-bold ${textPrimary}`}>
                 {dossier.ticker}
               </span>
+              {Number(dossier.price) > 0 && (
+                <span className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                  ${Number(dossier.price).toFixed(Number(dossier.price) < 1 ? 4 : 2)}
+                </span>
+              )}
               <span className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
                 {dossier.directive}
               </span>
               <span className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-purple-500/15 text-purple-300 border border-purple-500/30">
-                Conviction {dossier.conviction_score}
+                Conviction {dossier.conviction_score || 'C:0'}
               </span>
             </div>
 
@@ -456,7 +448,18 @@ export default function AIAnalystTerminalView({
               {onStageFromAI && (
                 <button
                   type="button"
-                  onClick={() => onStageFromAI(dossier.ticker)}
+                  onClick={() => onStageFromAI({
+                    ticker: dossier.ticker,
+                    name: dossier.ticker,
+                    exchange: dossier.exchange || exchange,
+                    price: Number(dossier.price) > 0 ? Number(dossier.price) : 0,
+                    conviction: dossier.conviction_score || 'C:0',
+                    rsi: dossier.kinematics?.rsi_14 ?? null,
+                    macd: dossier.kinematics?.macd_hook ?? null,
+                    obv: dossier.kinematics?.obv_status ?? null,
+                    vol_mult: dossier.kinematics?.vol_mult ?? null,
+                    currency: (dossier.exchange || exchange) === 'NYSE' ? 'USD' : (dossier.exchange || exchange) === 'LSE' ? 'GBP' : (dossier.exchange || exchange) === 'TSX' ? 'CAD' : 'AUD'
+                  })}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs font-mono shadow-sm transition"
                   title="Stage Limit Order in Cockpit (2% Slippage Cap)"
                 >
@@ -499,7 +502,7 @@ export default function AIAnalystTerminalView({
               </div>
               <div className={`p-3 rounded-xl border ${subCardBg}`}>
                 <span className={`block text-[10px] ${textMuted}`}>WILDER'S RSI (14)</span>
-                <span className="text-cyan-400 font-bold">{dossier.kinematics.rsi_14}</span>
+                <span className="text-cyan-400 font-bold">{dossier.kinematics.rsi_14 !== null && dossier.kinematics.rsi_14 !== undefined ? dossier.kinematics.rsi_14 : 'N/A'}</span>
               </div>
               <div className={`p-3 rounded-xl border ${subCardBg}`}>
                 <span className={`block text-[10px] ${textMuted}`}>OBV ACCUMULATION</span>
@@ -507,7 +510,7 @@ export default function AIAnalystTerminalView({
               </div>
               <div className={`p-3 rounded-xl border ${subCardBg}`}>
                 <span className={`block text-[10px] ${textMuted}`}>2% CHASE CEILING</span>
-                <span className="text-emerald-400 font-bold">${dossier.kinematics.chase_limit_ceiling}</span>
+                <span className="text-emerald-400 font-bold">{Number(dossier.kinematics.chase_limit_ceiling) > 0 ? `$${dossier.kinematics.chase_limit_ceiling}` : 'Awaiting Live Quote'}</span>
               </div>
             </div>
           )}

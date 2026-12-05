@@ -182,16 +182,16 @@ export default function DualClockTelemetryBar({
             )}
             {getStatusBadge(exMeta?.session_phase, exMeta?.is_open)}
 
-            {/* Live Tape Telemetry Badge */}
+            {/* Live Tape Telemetry Badge (Zero-Fake-Fallback: never hardcode prices or vol multiples) */}
             {exMeta?.is_open || exMeta?.session_phase === 'REGULAR' ? (
               <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-mono">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span>Live Tape: $0.160 • Vol: 2.1x Verified • Sync: &lt;0.4s</span>
+                <span>Live Tape: Market Hub Active • Verified Feed</span>
               </span>
             ) : (
               <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-800 text-slate-400 border border-slate-700 text-[10px] font-mono">
                 <Moon className="w-2.5 h-2.5 text-amber-400" />
-                <span>Tape Sealed: $0.160 • Vol: Verified • EOD 16:10</span>
+                <span>Tape Sealed • EOD Verified Close</span>
               </span>
             )}
 

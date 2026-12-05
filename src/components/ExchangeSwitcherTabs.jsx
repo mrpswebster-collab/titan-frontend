@@ -43,7 +43,7 @@ export default function ExchangeSwitcherTabs({ activeExchange, onSelectExchange,
     <div className={`px-4 py-3 border-b transition-colors duration-200 ${
       isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-[#111827] border-slate-800'
     }`}>
-      <div className="w-full max-w-[1920px] mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
         {/* Exchange Selector Tabs */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0 scrollbar-none">
           <span className={`text-xs font-bold mr-1 uppercase tracking-wider ${
@@ -88,35 +88,48 @@ export default function ExchangeSwitcherTabs({ activeExchange, onSelectExchange,
           })}
         </div>
 
-        {/* Currency Pot Balance for Active Exchange */}
-        <div className="flex items-center gap-3">
-          <div className={`px-3.5 py-1.5 rounded-xl border flex items-center gap-3 shadow-inner ${
-            isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#0a0e17] border-slate-800'
-          }`}>
-            <span className={`text-[11px] ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>Available Pot:</span>
-            <span className="font-mono font-bold text-emerald-500 text-sm">
-              {activeExchange === 'ASX' ? 'A$100,000.00' :
-               activeExchange === 'NYSE' ? 'US$65,420.00' :
-               activeExchange === 'LSE' ? '£52,180.00' :
-               'C$88,500.00'}
-            </span>
-            <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
-              isLight ? 'bg-slate-200 text-slate-700' : 'bg-slate-800 text-slate-400'
-            }`}>
-              {activeExchange === 'ASX' ? 'AUD' : activeExchange === 'NYSE' ? 'USD' : activeExchange === 'LSE' ? 'GBP' : 'CAD'}
-            </span>
-          </div>
+        {/* Currency Pot Balance for Active Exchange (Zero-Fake-Fallback: render live backend pot only) */}
+        {(() => {
+          const activeExMeta = EXCHANGES.find((e) => e.code === activeExchange) || EXCHANGES[0];
+          const potEntry = currencyPots?.[activeExchange] || currencyPots?.[activeExMeta.currency] || null;
+          const potCash = potEntry && Number.isFinite(Number(potEntry.cash ?? potEntry.available ?? potEntry))
+            ? Number(potEntry.cash ?? potEntry.available ?? potEntry)
+            : null;
+          const potDayPl = potEntry && Number.isFinite(Number(potEntry.dayPl)) ? Number(potEntry.dayPl) : null;
+          const potDayPlPct = potEntry && Number.isFinite(Number(potEntry.dayPlPct)) ? Number(potEntry.dayPlPct) : null;
+          return (
+            <div className="flex items-center gap-3">
+              <div className={`px-3.5 py-1.5 rounded-xl border flex items-center gap-3 shadow-inner ${
+                isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#0a0e17] border-slate-800'
+              }`}>
+                <span className={`text-[11px] ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>Available Pot:</span>
+                <span className="font-mono font-bold text-emerald-500 text-sm">
+                  {potCash !== null
+                    ? `${activeExMeta.symbol}${potCash.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                    : 'Live Ledger'}
+                </span>
+                <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
+                  isLight ? 'bg-slate-200 text-slate-700' : 'bg-slate-800 text-slate-400'
+                }`}>
+                  {activeExMeta.currency}
+                </span>
+              </div>
 
-          <div className={`px-3.5 py-1.5 rounded-xl border hidden sm:flex items-center gap-2 shadow-inner ${
-            isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#0a0e17] border-slate-800'
-          }`}>
-            <TrendingUp className="w-3.5 h-3.5 text-emerald-500" />
-            <span className={`text-[11px] ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>Day P&L:</span>
-            <span className="font-mono font-bold text-emerald-500 text-xs">
-              +$1,248.60 (+1.25%)
-            </span>
-          </div>
-        </div>
+              {potDayPl !== null && (
+                <div className={`px-3.5 py-1.5 rounded-xl border hidden sm:flex items-center gap-2 shadow-inner ${
+                  isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#0a0e17] border-slate-800'
+                }`}>
+                  <TrendingUp className={`w-3.5 h-3.5 ${potDayPl >= 0 ? 'text-emerald-500' : 'text-rose-500'}`} />
+                  <span className={`text-[11px] ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>Day P&L:</span>
+                  <span className={`font-mono font-bold text-xs ${potDayPl >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
+                    {potDayPl >= 0 ? '+' : '-'}{activeExMeta.symbol}{Math.abs(potDayPl).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    {potDayPlPct !== null ? ` (${potDayPlPct >= 0 ? '+' : ''}${potDayPlPct.toFixed(2)}%)` : ''}
+                  </span>
+                </div>
+              )}
+            </div>
+          );
+        })()}
       </div>
     </div>
   );

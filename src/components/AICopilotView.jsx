@@ -41,7 +41,11 @@ const DEFAULT_COMMANDS = [
         id: 'cmd-sentinel-stream',
         label: '🧠 Inspect Live Sentinel Autonomous Stream (Why is the system waiting?)',
         query: 'What is the Sentinel doing right now, and why is it holding or buying tickers?',
-        badge: 'Explainability'
+        badge: 'Explainability',
+        rule: 'Rule 53 & Rule 71 Sentinel Telemetry',
+        actionType: 'SENTINEL_STREAM',
+        description: 'Displays the live autonomous decision stream explaining why the Sentinel is holding, monitoring, or staging trades across your active workbooks.',
+        expectedOutput: 'Real-time gate checks, volume verification status, and active watchlist hold/buy rationales.'
       },
       {
         id: 'cmd-best-ticker',
@@ -307,26 +311,26 @@ export default function AICopilotView({
     if (!q || q.length < 1) return [];
 
     const matched = allPrompts.filter(p => 
-      p.label.toLowerCase().includes(q) ||
-      p.query.toLowerCase().includes(q) ||
-      p.badge.toLowerCase().includes(q) ||
-      p.rule.toLowerCase().includes(q) ||
-      p.category.toLowerCase().includes(q) ||
-      (p.description && p.description.toLowerCase().includes(q))
+      String(p?.label || '').toLowerCase().includes(q) ||
+      String(p?.query || '').toLowerCase().includes(q) ||
+      String(p?.badge || '').toLowerCase().includes(q) ||
+      String(p?.rule || '').toLowerCase().includes(q) ||
+      String(p?.category || '').toLowerCase().includes(q) ||
+      String(p?.description || '').toLowerCase().includes(q)
     );
 
-    // Contextual Ticker completions
+    // Contextual Ticker completions (Zero-Fake-Fallback: symbol/sector names only, never hardcoded scores or prices)
     const commonTickers = [
-      { ticker: 'ASX:PLS', name: 'Pilbara Minerals', desc: 'Score 96.0 • [C:10] Green Light' },
-      { ticker: 'ASX:BHP', name: 'BHP Group', desc: 'Score 92.4 • [C:9] Sniper Target' },
-      { ticker: 'ASX:WA1', name: 'WA1 Resources', desc: 'Score 86.5 • [C:8] Coiled Spring' },
-      { ticker: 'ASX:DRO', name: 'Droneshield', desc: 'Score 88.0 • Defense Tech' },
-      { ticker: 'ASX:JNS', name: 'Janus Henderson', desc: 'Asset Manager • Closing Floor' },
-      { ticker: 'ASX:FAU', name: 'First Au', desc: 'Gold Exploration • PennyMines' }
+      { ticker: 'ASX:PLS', name: 'Pilbara Minerals', desc: 'Lithium Extraction • Live Audit' },
+      { ticker: 'ASX:BHP', name: 'BHP Group', desc: 'Diversified Metals • Live Audit' },
+      { ticker: 'ASX:WA1', name: 'WA1 Resources', desc: 'Niobium Exploration • Live Audit' },
+      { ticker: 'ASX:DRO', name: 'Droneshield', desc: 'Defense Tech • Live Audit' },
+      { ticker: 'ASX:JNS', name: 'Janus Henderson', desc: 'Asset Manager • Live Audit' },
+      { ticker: 'ASX:FAU', name: 'First Au', desc: 'Gold Exploration • Live Audit' }
     ];
 
     const matchedTickers = commonTickers
-      .filter(t => t.ticker.toLowerCase().includes(q) || t.name.toLowerCase().includes(q))
+      .filter(t => String(t?.ticker || '').toLowerCase().includes(q) || String(t?.name || '').toLowerCase().includes(q))
       .map(t => ({
         id: `ticker-${t.ticker}`,
         label: `🔍 Forensic Quant Audit on ${t.ticker} (${t.name})`,
@@ -612,7 +616,7 @@ export default function AICopilotView({
 
     setTimeout(() => {
       setIsProcessing(false);
-      const lower = query.toLowerCase();
+      const lower = String(query || '').toLowerCase();
 
       // Detection for question words / informational inquiries (must NEVER trigger manual trade overrides)
       const isQuestion = /(what|why|how|when|where|which|who|is\s+it|should\s+i|can\s+we|can\s+i|tell\s+me|explain|\?)/i.test(query);
@@ -1560,10 +1564,10 @@ export default function AICopilotView({
                   onChange={(e) => setSelectedTickerOverride(e.target.value)}
                   className="w-full mt-1 bg-slate-950 border border-slate-700 rounded-xl p-2 text-xs text-white font-mono"
                 >
-                  <option value="ASX:BHP">ASX:BHP ($60.02 • C:9)</option>
-                  <option value="ASX:PLS">ASX:PLS ($2.85 • C:10)</option>
-                  <option value="ASX:WA1">ASX:WA1 ($14.20 • C:8)</option>
-                  <option value="ASX:DRO">ASX:DRO ($0.95 • C:9)</option>
+                  <option value="ASX:BHP">ASX:BHP — BHP Group</option>
+                  <option value="ASX:PLS">ASX:PLS — Pilbara Minerals</option>
+                  <option value="ASX:WA1">ASX:WA1 — WA1 Resources</option>
+                  <option value="ASX:DRO">ASX:DRO — Droneshield</option>
                 </select>
               </div>
 
@@ -1716,11 +1720,12 @@ export default function AICopilotView({
                 {allPrompts
                   .filter(p => {
                     const matchesCat = helpActiveCategory === 'ALL' || p.category === helpActiveCategory;
-                    const matchesSearch = !helpSearchFilter || 
-                      p.label.toLowerCase().includes(helpSearchFilter.toLowerCase()) ||
-                      p.query.toLowerCase().includes(helpSearchFilter.toLowerCase()) ||
-                      p.rule.toLowerCase().includes(helpSearchFilter.toLowerCase()) ||
-                      (p.description && p.description.toLowerCase().includes(helpSearchFilter.toLowerCase()));
+                    const hq = String(helpSearchFilter || '').toLowerCase();
+                    const matchesSearch = !hq || 
+                      String(p?.label || '').toLowerCase().includes(hq) ||
+                      String(p?.query || '').toLowerCase().includes(hq) ||
+                      String(p?.rule || '').toLowerCase().includes(hq) ||
+                      String(p?.description || '').toLowerCase().includes(hq);
                     return matchesCat && matchesSearch;
                   })
                   .map(p => {

@@ -22,7 +22,7 @@ Authoritative, source-verified mapping of every outbound HTTP, SSE, and FastMCP 
 |---|---|---|---|
 | `GET /api/v2/exchanges/status` | `src/hooks/useExchangeStatus.js:11` | `app/api/gateway_v2.py:1126` (`get_all_exchanges_status`) | Public exchange session clocks |
 | `GET /api/v2/scanner/radar?exchange=` | `src/hooks/useRadarScanner.js:15` | `app/api/gateway_v2.py:1148` (`get_scanner_radar`) | Public; capped <=25 items/tier (Rule 26/76) |
-| `GET /api/v2/portfolio/fleet` | `src/hooks/useFleetPortfolio.js:16`, `src/components/AIAnalystTerminalView.jsx:133` | `app/api/gateway_v2.py:1914` (`get_authenticated_portfolio_fleet`) | Bearer token; Rule 19 tenant isolation |
+| `GET /api/v2/portfolio/fleet` | `src/hooks/useFleetPortfolio.js:16`, `src/components/AIAnalystTerminalView.jsx:119` | `app/api/gateway_v2.py:1914` (`get_authenticated_portfolio_fleet`) | Bearer token; Rule 19 tenant isolation |
 | `GET /api/v2/portfolio/inception` | `src/hooks/useInceptionLedger.js:19`, `src/components/InteractiveKinematicDrawer.jsx:95` | `app/api/portfolio_api.py:72` (mounted `/api` in `app/main.py:52`) | Supports `?workbook=` and `?ticker=` |
 | `GET /api/ticker/{ticker}/analytics?limit=30` | `src/components/InteractiveKinematicDrawer.jsx:54` | `app/api/telemetry.py:1814` (`get_ticker_analytics`, mounted `/api`) | 30-bar Option A kinematic telemetry |
 | `GET /api/v2/auth/config` | `src/components/InstitutionalGateAndSetupWizard.jsx:215` | `app/api/gateway_v2.py:808` (`get_public_auth_config`) | Public Google Client ID & auth modes |
@@ -31,11 +31,11 @@ Authoritative, source-verified mapping of every outbound HTTP, SSE, and FastMCP 
 | `POST /api/v2/auth/forgot-pin` | `src/components/InstitutionalGateAndSetupWizard.jsx:370` | `app/api/gateway_v2.py:1057` (`forgot_pin`) | Triggers PIN reset flow |
 | `POST /api/v2/auth/reset-pin` | `src/components/InstitutionalGateAndSetupWizard.jsx:402` | `app/api/gateway_v2.py:1089` (`reset_pin`) | Completes PIN reset |
 | `POST /api/v2/onboarding/provision-drive` | `src/components/InstitutionalGateAndSetupWizard.jsx:437` | `app/api/gateway_v2.py:3421` (`provision_turnkey_drive_endpoint`) | Creates customer Drive workbook via `gdrive_service` |
-| `POST /api/v2/tenants/onboard` | `src/components/PortfolioHoldingsView.jsx:222`, `src/components/FleetSetupView.jsx:262` | `app/api/gateway_v2.py:1679` (`onboard_customer_tenant`) | Links existing Sheet ID to tenant |
+| `POST /api/v2/tenants/onboard` | `src/components/PortfolioHoldingsView.jsx:206`, `src/components/FleetSetupView.jsx:262` | `app/api/gateway_v2.py:1679` (`onboard_customer_tenant`) | Links existing Sheet ID to tenant |
 | `GET /api/v2/settings/global` | `src/components/WorkbookAutoBuilderModal.jsx:421` | `app/api/gateway_v2.py:2646` (`get_global_intelligence_settings`) | Reads tenant intelligence settings |
 | `POST /api/v2/settings/global` | `src/components/WorkbookAutoBuilderModal.jsx:460` | `app/api/gateway_v2.py:2693` (`save_global_intelligence_settings`) | Persists tenant intelligence settings |
 | `POST /api/v2/workbooks/auto-build` | `src/components/WorkbookAutoBuilderModal.jsx:553` | `app/api/gateway_v2.py:2751` (`auto_build_or_update_workbook`) | Builds/updates workbook Config & tabs |
-| `POST /api/v2/agent/analyze` | `src/components/AIAnalystTerminalView.jsx:200` | `app/api/gateway_v2.py:3100` (`post_agent_analyze`) | Live AI analyst query |
+| `POST /api/v2/agent/analyze` | `src/components/AIAnalystTerminalView.jsx:187` | `app/api/gateway_v2.py:3100` (`post_agent_analyze`) | Live AI analyst query |
 | `POST /api/v2/backtest/run` | `src/components/BacktestLabModal.jsx:72` | `app/api/gateway_v2.py:3184` (`post_backtest_run`) | Walk-forward simulation |
 | `GET /api/v2/admin/invite-codes` | `src/components/FleetSetupView.jsx:104` | `app/api/gateway_v2.py:2526` (`list_admin_invite_codes`) | Admin RBAC |
 | `POST /api/v2/admin/invite-codes` | `src/components/FleetSetupView.jsx:179` | `app/api/gateway_v2.py:2501` (`create_admin_invite_code`) | Admin RBAC |
@@ -47,7 +47,7 @@ Authoritative, source-verified mapping of every outbound HTTP, SSE, and FastMCP 
 | `POST /api/v2/onboarding/verify-handshake` | `src/components/InstitutionalGateAndSetupWizard.jsx:502` | `app/api/gateway_v2.py:3880` (`verify_onboarding_handshake_endpoint`) | Bearer token; Rule 19 Zero-Trust tenant sheet binding |
 | `GET /api/v2/sentinel/status` | `src/hooks/useSentinelStatus.js:14` (mounted in `FleetSetupView.jsx:51`) | `app/api/gateway_v2.py:3953` (`get_sentinel_status_endpoint`, alongside `/api/v2/agent/status` `:3513`) | Returns daemon status, `is_running`, and recent bounded `events` |
 | `POST /api/v2/telemetry/security` | `src/lib/telemetry.js:21` | `app/api/gateway_v2.py:4034` (`ingest_security_telemetry_endpoint`) | Unauthenticated `sendBeacon`/keepalive audit + high-severity alarms |
-| `SSE /mcp/sse` (FastMCP) | `src/components/FleetSetupView.jsx:870-928` (config export), `AICopilotView.jsx:874` (display only) | `app/main.py:83` -> `app/api/mcp.py` (`mcp_asgi_app`) | 11 `@mcp.tool()` tools; `/messages` 307-redirects to `/mcp/messages` |
+| `SSE /mcp/sse` (FastMCP) | `src/components/FleetSetupView.jsx:870-928` (config export), `AICopilotView.jsx:878` (display only) | `app/main.py:83` -> `app/api/mcp.py` (`mcp_asgi_app`) | 11 `@mcp.tool()` tools; `/messages` 307-redirects to `/mcp/messages` |
 
 ## Previously Identified Contract Drifts (`RESOLVED` on `feature/fix-api-contract-drifts`)
 
@@ -61,9 +61,9 @@ All 5 previously flagged 404 contract drifts between `titan-frontend` and `titan
 | 4 | `GET /api/v2/sentinel/status` | Live handler added on `titan-quant-system/app/api/gateway_v2.py` returning `status`, `is_running`, and bounded `events` matching `src/hooks/useSentinelStatus.js:14`. |
 | 5 | `POST /api/v2/telemetry/security` | Live bounded audit/alarm handler added on `titan-quant-system/app/api/gateway_v2.py` matching `src/lib/telemetry.js:21`. |
 
-## Secondary Cross-Repo Drift: Embedded Frontend Mirror
+## Embedded Frontend Mirror (`100% SYNCED PARITY`)
 
-`titan-quant-system/frontend/` is a second copy of this UI built by backend CI (`.github/workflows/production_gate.yml:24-28`) and served statically from `frontend_dist/` at `/portal` (`app/main.py:78-80`). As of 2026-12-05, `titan-frontend` and `titan-quant-system/frontend/` differ across **15+ files** (`src/App.jsx`, `AICopilotView.jsx`, `ProCockpitView.jsx`, `SignalInceptionView.jsx`, `PortfolioHoldingsView.jsx`, `FleetSetupView.jsx`, `InteractiveKinematicDrawer.jsx`, `DualClockTelemetryBar.jsx`, etc., and `AGENTS.md` exists only in `titan-frontend`).
+`titan-quant-system/frontend/` is the embedded mirror built by backend CI (`.github/workflows/production_gate.yml:24-28`) and served statically from `frontend_dist/` at `/portal` (`app/main.py:78-80`). **100% source parity has been achieved** on `feature/sync-ui-parity` across all 15 previously diverged `src/` files: `titan-frontend/src/` now includes all 5 backend UI upgrades (live Yahoo quotes & intraday Day P&L, UI honesty badges, fake-fallback elimination, Zero-Fake-Data Gate / `MOCK_TICKERS` elimination, and `AICopilotView` null-safety fix) while retaining the 2 canonical v2 endpoints in `FleetSetupView.jsx` (`/api/v2/auth/mcp-token` and `/api/v2/admin/allowlist`), matching `titan-quant-system/frontend/src/` & `frontend_dist/`.
 
 ## See
 

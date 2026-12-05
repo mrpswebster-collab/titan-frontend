@@ -32,93 +32,7 @@ import { resolveAntiChurnShield } from './PortfolioHoldingsView';
 import { apiClient } from '../lib/apiClient';
 import { useFleetPortfolio } from '../hooks';
 
-const DEFAULT_ADMIN_WORKBOOKS = [
-  {
-    id: 'ALL',
-    name: 'All 5 Fleet Workbooks (Consolidated)',
-    exchange: 'GLOBAL',
-    currency: 'AUD',
-    strategy_protocol: 'MULTI_STRATEGY_FLEET',
-    sector_persona: 'MOONSHOT_COILED_HUNTER',
-    execution_mode: 'AUTONOMOUS',
-    equity: 92420.00,
-    cash: 59150.00,
-    starting_capital: 80000.00,
-    openPositions: 7,
-    dayPl: 1485.00,
-    dayPlPct: 1.63
-  },
-  {
-    id: 'ai-trader-workbook',
-    name: 'AI_TRADER_WORKBOOK (Primary ASX Node)',
-    exchange: 'ASX',
-    currency: 'AUD',
-    strategy_protocol: 'MOONSHOT_COILED_SPRING',
-    sector_persona: 'MOONSHOT_COILED_HUNTER',
-    execution_mode: 'AUTONOMOUS',
-    equity: 11250.00,
-    cash: 7450.00,
-    starting_capital: 10000.00,
-    openPositions: 2,
-    dayPl: 225.00,
-    dayPlPct: 2.04
-  },
-  {
-    id: 'pennymines-workbook',
-    name: 'PENNYMINES_WORKBOOK (Tier-3 Speculative)',
-    exchange: 'ASX',
-    currency: 'AUD',
-    strategy_protocol: 'MOONSHOT_COILED_SPRING',
-    sector_persona: 'JUNIOR_MINING_SPECULATOR',
-    execution_mode: 'AUTONOMOUS',
-    equity: 21170.00,
-    cash: 15220.00,
-    starting_capital: 15000.00,
-    openPositions: 1,
-    dayPl: 410.00,
-    dayPlPct: 1.97
-  },
-  {
-    id: 'special-workbook',
-    name: 'SPECIAL_WORKBOOK (Coiled Spring Sniper)',
-    exchange: 'ASX',
-    currency: 'AUD',
-    strategy_protocol: 'MOONSHOT_COILED_SPRING',
-    sector_persona: 'COILED_SPRING_SNIPER',
-    execution_mode: 'AUTONOMOUS',
-    equity: 15000.00,
-    cash: 8480.00,
-    starting_capital: 10000.00,
-    openPositions: 2,
-    dayPl: 190.00,
-    dayPlPct: 1.27
-  },
-  {
-    id: '100-asx-workbook',
-    name: '100_ASX QUANT V125 (Bluechip Watchlist)',
-    exchange: 'ASX',
-    currency: 'AUD',
-    strategy_protocol: 'BLUE_CHIP_CORE',
-    sector_persona: 'FORTRESS_QUANT_OFFICER',
-    execution_mode: 'AUTONOMOUS',
-    equity: 25000.00,
-    cash: 13800.00,
-    starting_capital: 25000.00,
-    openPositions: 1,
-    dayPl: 370.00,
-    dayPlPct: 1.48
-  }
-];
-
-const DEFAULT_ADMIN_HOLDINGS = [
-  { ticker: 'FAU', company: 'First Au Ltd', workbook: 'ai-trader-workbook', exchange: 'ASX', currency: 'AUD', units: 50000, avgCost: 0.140, livePrice: 0.160, marketValue: 8000.00, plDollar: 1000.00, plPct: 14.29, dayChangePct: 3.2, stopLoss: 0.135, status: 'ACTIVE', vol_mult: 2.1, vol_verified: true },
-  { ticker: 'UM1', company: 'Unity Metals Ltd', workbook: 'ai-trader-workbook', exchange: 'ASX', currency: 'AUD', units: 65000, avgCost: 0.095, livePrice: 0.110, marketValue: 7150.00, plDollar: 975.00, plPct: 15.79, dayChangePct: 4.8, stopLoss: 0.088, status: 'ACTIVE', vol_mult: 2.4, vol_verified: true },
-  { ticker: 'WIA', company: 'Wia Gold Limited', workbook: 'pennymines-workbook', exchange: 'ASX', currency: 'AUD', units: 110000, avgCost: 0.115, livePrice: 0.145, marketValue: 15950.00, plDollar: 3300.00, plPct: 26.09, dayChangePct: 5.1, stopLoss: 0.125, status: 'TRAILING_STOP', vol_mult: 2.8, vol_verified: true },
-  { ticker: 'SXG', company: 'Southern Cross Gold', workbook: 'special-workbook', exchange: 'ASX', currency: 'AUD', units: 8500, avgCost: 2.65, livePrice: 3.10, marketValue: 26350.00, plDollar: 3825.00, plPct: 16.98, dayChangePct: 2.6, stopLoss: 2.75, status: 'COILED_HOLD', vol_mult: 1.9, vol_verified: true },
-  { ticker: 'NST', company: 'Northern Star Resources Ltd', workbook: 'special-workbook', exchange: 'ASX', currency: 'AUD', units: 35, avgCost: 10.75, livePrice: 25.65, marketValue: 897.75, plDollar: 521.50, plPct: 138.60, dayChangePct: 1.8, stopLoss: 22.80, status: 'FREE_CARRY_ACTIVE', vol_mult: 1.7, vol_verified: true },
-  { ticker: 'CSL', company: 'CSL Limited', workbook: '100-asx-workbook', exchange: 'ASX', currency: 'AUD', units: 115, avgCost: 284.00, livePrice: 298.50, marketValue: 34327.50, plDollar: 1667.50, plPct: 5.11, dayChangePct: 1.1, stopLoss: 272.00, status: 'FORTRESS_CORE', vol_mult: 1.5, vol_verified: true }
-];
-
+// Zero-Fake-Fallback Law (Rule 27/78): Never seed hardcoded demo workbooks or holdings.
 const getWorkbookBadge = (wbId) => {
   switch (wbId) {
     case 'pennymines-workbook':
@@ -161,8 +75,8 @@ export default function ProCockpitView({
   const [selectedWorkbook, setSelectedWorkbook] = useState('ALL');
   const [leftPaneTab, setLeftPaneTab] = useState('HOLDINGS'); // 'HOLDINGS' | 'INCEPTION'
   const [mobileCockpitPane, setMobileCockpitPane] = useState('HOLDINGS'); // 'HOLDINGS' | 'INCEPTION' | 'RADAR'
-  const [workbooks, setWorkbooks] = useState(() => (isAdminSession ? DEFAULT_ADMIN_WORKBOOKS : []));
-  const [holdings, setHoldings] = useState(() => (isAdminSession ? DEFAULT_ADMIN_HOLDINGS : []));
+  const [workbooks, setWorkbooks] = useState([]);
+  const [holdings, setHoldings] = useState([]);
   const [accessTier, setAccessTier] = useState(() => (isAdminSession ? 'SUPERADMIN_FLEET' : 'ISOLATED_CLIENT_ENCLAVE'));
   const { data: fleetData, isLoading, error: fleetError, refetch: refetchFleet } = useFleetPortfolio(userSession?.idToken);
   const loading = isLoading;
@@ -180,7 +94,7 @@ export default function ProCockpitView({
         setWorkbooks(fleetData.workbooks);
       }
       if (Array.isArray(fleetData.holdings)) {
-        setHoldings(fleetData.holdings.length > 0 || !isAdminSession ? fleetData.holdings : DEFAULT_ADMIN_HOLDINGS);
+        setHoldings(fleetData.holdings);
       }
       setAccessTier(fleetData.access_tier || (isAdminSession ? 'SUPERADMIN_FLEET' : 'ISOLATED_CLIENT_ENCLAVE'));
       if (fleetData.workbooks?.length > 0 && selectedWorkbook === 'ALL' && fleetData.access_tier !== 'SUPERADMIN_FLEET') {
@@ -188,11 +102,6 @@ export default function ProCockpitView({
       }
     } else if (fleetError && fleetError.status === 401) {
       setSessionExpiredNotice(true);
-      if (isAdminSession && workbooks.length === 0) {
-        setWorkbooks(DEFAULT_ADMIN_WORKBOOKS);
-        setHoldings(DEFAULT_ADMIN_HOLDINGS);
-        setAccessTier('SUPERADMIN_FLEET');
-      }
     }
   }, [fleetData, fleetError, isAdminSession]);
 
@@ -204,8 +113,8 @@ export default function ProCockpitView({
     id: userSession?.spreadsheetId || 'CLIENT-SHEET',
     name: `${userSession?.name || 'Primary'} Node`,
     exchange: userSession?.currency || 'AUD',
-    equity: userSession?.startingCapital || 25000,
-    cash: userSession?.startingCapital || 25000,
+    equity: 0,
+    cash: 0,
     openPositions: 0,
     dayPl: 0,
     dayPlPct: 0
@@ -218,8 +127,8 @@ export default function ProCockpitView({
       : holdings.filter(h => h.workbook === selectedWorkbook);
   }, [holdings, selectedWorkbook]);
 
-  const totalEquity = Number(activeWb.equity || userSession?.startingCapital || 25000);
-  const totalCash = Number(activeWb.cash || userSession?.startingCapital || 25000);
+  const totalEquity = Number(activeWb.equity ?? 0);
+  const totalCash = Number(activeWb.cash ?? 0);
   const investedValue = Math.max(0, totalEquity - totalCash);
   const curr = userSession?.currency || 'AUD';
   const exMeta = exchangeData?.[activeExchange] || {};
@@ -379,7 +288,7 @@ export default function ProCockpitView({
           <div className="flex items-center gap-2 text-amber-200">
             <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
             <span>
-              <strong>Session Token Refresh Available:</strong> Showing verified fleet baseline. Sign in again to activate a 30-day persistent mobile session token.
+              <strong>Session Token Refresh Required:</strong> Sign in again to load your live fleet ledger.
             </span>
           </div>
           {onLogout && (
@@ -589,7 +498,7 @@ export default function ProCockpitView({
                               dayChangePct,
                               volInfo,
                               shield,
-                              conviction: pos.conviction || 'C:9',
+                              conviction: pos.conviction || 'C:0',
                               currency: pos.currency || curr,
                               initialDrawerTab: 'POSITION'
                             })
@@ -689,7 +598,7 @@ export default function ProCockpitView({
                               dayChangePct,
                               volInfo,
                               shield,
-                              conviction: pos.conviction || 'C:9',
+                              conviction: pos.conviction || 'C:0',
                               currency: pos.currency || curr,
                               initialDrawerTab: 'POSITION'
                             })

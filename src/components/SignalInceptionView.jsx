@@ -77,24 +77,28 @@ export default function SignalInceptionView({
   const records = useMemo(() => {
     let list = hookRecords || [];
     if (list.length === 0 && holdings && holdings.length > 0) {
-      return holdings.map((h, idx) => ({
-        id: `holding-inception-${idx}`,
-        ticker: h.ticker,
-        company: h.company || h.name || h.ticker,
-        first_ranked_at: h.buy_date || h.date_added || new Date().toISOString().split('T')[0],
-        first_price: Number(h.buy_price ?? h.price ?? 0),
-        current_price: Number(h.price ?? h.livePrice ?? h.buy_price ?? 0),
-        first_quant_score: Number(h.quant_score ?? 88),
-        first_conviction: h.conviction || 'HIGH',
-        first_macd: Number(h.macd ?? 0.05),
-        first_vol_mult: Number(h.vol_mult ?? 1.85),
-        peak_price_since_inception: Number(h.peak_price ?? Math.max(Number(h.price ?? 0), Number(h.buy_price ?? 0))),
-        low_price_since_inception: Number(h.trough_price ?? Math.min(Number(h.price ?? 0), Number(h.buy_price ?? 0))),
-        lifecycle_status: h.status || 'BOUGHT_ACTIVE',
-        action_status: 'BOUGHT',
-        is_verified_volume: true,
-        workbook: h.workbook
-      }));
+      return holdings.map((h, idx) => {
+        const entryP = Number(h.avgCost ?? h.entryPrice ?? h.buy_price ?? h.price ?? 0);
+        const curP = Number(h.livePrice ?? h.price ?? entryP);
+        return {
+          id: `holding-inception-${idx}`,
+          ticker: h.ticker,
+          company: h.company || h.name || h.ticker,
+          first_ranked_at: h.bought_at || h.entryDate || h.buy_date || h.date_added || null,
+          first_price: entryP,
+          current_price: curP,
+          first_quant_score: h.quant_score !== undefined && h.quant_score !== null ? Number(h.quant_score) : null,
+          first_conviction: h.conviction || 'C:0',
+          first_macd: h.macd !== undefined && h.macd !== null ? Number(h.macd) : null,
+          first_vol_mult: h.vol_mult ?? null,
+          peak_price_since_inception: Number(h.peak_price ?? Math.max(curP, entryP)),
+          low_price_since_inception: Number(h.trough_price ?? Math.min(curP > 0 ? curP : entryP, entryP)),
+          lifecycle_status: h.status || 'BOUGHT_ACTIVE',
+          action_status: 'BOUGHT',
+          is_verified_volume: Boolean(h.vol_verified),
+          workbook: h.workbook
+        };
+      });
     }
     return list;
   }, [hookRecords, holdings]);

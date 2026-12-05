@@ -51,89 +51,7 @@ import {
   Bot
 } from 'lucide-react';
 
-const MOCK_TICKERS = {
-  ASX: {
-    OPPORTUNITY_B: [
-      { ticker: 'BLG', name: 'Bellevue Gold (PING-PONG)', price: 0.155, floor_price: 0.150, ceiling_price: 0.165, spread_yield_pct: 10.0, change: 3.3, conviction: 'C:8', rsi: 52.1, macd: 'CORRIDOR', obv: 'OSCILLATING', currency: 'AUD', sector: 'Gold Mining / Spread Harvest', status: '⚡ OPP_B [ASK: $0.165]' },
-      { ticker: 'PEN', name: 'Peninsula Energy (PING-PONG)', price: 0.125, floor_price: 0.120, ceiling_price: 0.135, spread_yield_pct: 12.5, change: 4.1, conviction: 'C:8', rsi: 50.4, macd: 'CORRIDOR', obv: 'OSCILLATING', currency: 'AUD', sector: 'Uranium Developer / Spread Harvest', status: '⚡ OPP_B [BID: $0.120]' }
-    ],
-    TIER_3: [
-      { ticker: 'FAU', name: 'First Au Ltd (ACTIVE)', price: 0.160, change: 6.7, conviction: 'C:9', rsi: 49.5, macd: 'BULLISH_HOOK', obv: 'ACCUMULATING', currency: 'AUD', sector: 'Victorian Goldfields Exploration' },
-      { ticker: 'UM1', name: 'Unity Metals Ltd (ACTIVE)', price: 0.110, change: 4.8, conviction: 'C:8', rsi: 46.2, macd: 'BULLISH_HOOK', obv: 'SURGING', currency: 'AUD', sector: 'Base & Precious Metals' },
-      { ticker: 'SCP', name: 'Scalare Partners Holdings Ltd', price: 4.84, change: 0.0, conviction: 'C:10', rsi: 50.1, macd: 'FLAT', obv: 'FLAT', currency: 'AUD', sector: 'Tech Investment / Dilution Veto' },
-      { ticker: 'ARN', name: 'Aldoro Resources Limited', price: 0.340, change: 5.2, conviction: 'C:7', rsi: 45.8, macd: 'BULLISH_HOOK', obv: 'SURGING', currency: 'AUD', sector: 'Lithium & Rubidium Exploration' }
-    ],
-    TIER_1: [
-      { ticker: 'BHP', name: 'BHP Group Limited', price: 41.25, change: 0.8, conviction: 'C:10', rsi: 52.0, macd: 'STABLE', obv: 'NEUTRAL', currency: 'AUD', sector: 'Diversified Metals' },
-      { ticker: 'CBA', name: 'Commonwealth Bank', price: 154.20, change: -0.4, conviction: 'C:9', rsi: 58.4, macd: 'CONSOLIDATING', obv: 'NEUTRAL', currency: 'AUD', sector: 'Tier 1 Banking' },
-      { ticker: 'CSL', name: 'CSL Limited', price: 298.50, change: 1.2, conviction: 'C:10', rsi: 46.8, macd: 'BULLISH_HOOK', obv: 'ACCUMULATING', currency: 'AUD', sector: 'Biotechnology / Plasma' }
-    ],
-    TIER_2: [
-      { ticker: 'PLS', name: 'Pilbara Minerals', price: 2.85, change: 4.8, conviction: 'C:8', rsi: 43.5, macd: 'BULLISH_HOOK', obv: 'SURGING', currency: 'AUD', sector: 'Lithium Extraction' },
-      { ticker: 'NST', name: 'Northern Star Resources', price: 17.80, change: 2.1, conviction: 'C:9', rsi: 55.2, macd: 'EXPANDING', obv: 'NEUTRAL', currency: 'AUD', sector: 'Gold Producer' }
-    ],
-    POI_SNIPER: [
-      { ticker: 'NST', name: 'Northern Star Resources', price: 25.65, change: 3.8, conviction: 'C:9', rsi: 55.4, macd: 'BULLISH_HOOK', obv: 'SURGING', currency: 'AUD', sector: 'Tier-1 Gold Producer (Hemi Acquired)' },
-      { ticker: 'EMR', name: 'Emerald Resources', price: 3.95, change: 1.8, conviction: 'C:9', rsi: 51.2, macd: 'STEADY', obv: 'NEUTRAL', currency: 'AUD', sector: 'Okvau Gold Project' }
-    ]
-  },
-  NYSE: {
-    OPPORTUNITY_B: [],
-    TIER_3: [
-      { ticker: 'SOUN', name: 'SoundHound AI Inc', price: 4.82, change: 14.2, conviction: 'C:9', rsi: 42.1, macd: 'BULLISH_HOOK', obv: 'SURGING', currency: 'USD', sector: 'Conversational Voice AI' },
-      { ticker: 'ASTS', name: 'AST SpaceMobile Inc', price: 24.15, change: 7.8, conviction: 'C:8', rsi: 47.5, macd: 'BULLISH_HOOK', obv: 'ACCUMULATING', currency: 'USD', sector: 'Direct-to-Cell Satellite' },
-      { ticker: 'ACHR', name: 'Archer Aviation Inc', price: 3.92, change: 9.1, conviction: 'C:8', rsi: 38.6, macd: 'COILED', obv: 'ACCUMULATING', currency: 'USD', sector: 'eVTOL Urban Air Mobility' },
-      { ticker: 'PLUG', name: 'Plug Power Inc', price: 2.15, change: -1.2, conviction: 'C:6', rsi: 34.2, macd: 'BASE_FORMING', obv: 'FLAT', currency: 'USD', sector: 'Hydrogen Electrolyzers' }
-    ],
-    TIER_1: [
-      { ticker: 'NVDA', name: 'NVIDIA Corporation', price: 138.25, change: 2.4, conviction: 'C:10', rsi: 56.4, macd: 'BULLISH_HOOK', obv: 'ACCUMULATING', currency: 'USD', sector: 'Semiconductors / AI Datacenter' },
-      { ticker: 'AAPL', name: 'Apple Inc.', price: 232.10, change: 0.5, conviction: 'C:9', rsi: 49.8, macd: 'STABLE', obv: 'NEUTRAL', currency: 'USD', sector: 'Consumer Tech & Services' },
-      { ticker: 'MSFT', name: 'Microsoft Corporation', price: 428.50, change: 1.1, conviction: 'C:10', rsi: 51.2, macd: 'CONSOLIDATING', obv: 'NEUTRAL', currency: 'USD', sector: 'Enterprise Cloud & Copilot' }
-    ],
-    TIER_2: [
-      { ticker: 'PLTR', name: 'Palantir Technologies', price: 44.80, change: 6.2, conviction: 'C:9', rsi: 58.1, macd: 'SURGING', obv: 'SURGING', currency: 'USD', sector: 'Enterprise AI AIP' },
-      { ticker: 'CRWD', name: 'CrowdStrike Holdings', price: 312.40, change: 3.5, conviction: 'C:8', rsi: 47.9, macd: 'BULLISH_HOOK', obv: 'ACCUMULATING', currency: 'USD', sector: 'Cloud Cybersecurity' }
-    ],
-    POI_SNIPER: [
-      { ticker: 'RGTI', name: 'Rigetti Computing', price: 1.85, change: 18.5, conviction: 'C:8', rsi: 44.0, macd: 'BULLISH_HOOK', obv: 'SURGING', currency: 'USD', sector: 'Superconducting Quantum' },
-      { ticker: 'IONQ', name: 'IonQ Inc', price: 15.60, change: 8.9, conviction: 'C:8', rsi: 49.2, macd: 'EXPANDING', obv: 'ACCUMULATING', currency: 'USD', sector: 'Trapped-Ion Quantum Computing' }
-    ]
-  },
-  LSE: {
-    OPPORTUNITY_B: [],
-    TIER_3: [
-      { ticker: 'PREM', name: 'Premier African Minerals', price: 0.052, change: 12.8, conviction: 'C:7', rsi: 39.4, macd: 'BULLISH_HOOK', obv: 'SURGING', currency: 'GBP', sector: 'Zulu Lithium Project' },
-      { ticker: 'KOD', name: 'Kodal Minerals PLC', price: 0.38, change: 7.2, conviction: 'C:8', rsi: 44.1, macd: 'COILED', obv: 'ACCUMULATING', currency: 'GBP', sector: 'Bougouni Lithium Mine' }
-    ],
-    TIER_1: [
-      { ticker: 'AZN', name: 'AstraZeneca PLC', price: 11850.0, change: 0.9, conviction: 'C:10', rsi: 50.1, macd: 'STABLE', obv: 'NEUTRAL', currency: 'GBP', sector: 'Pharmaceutical Oncology' },
-      { ticker: 'SHEL', name: 'Shell PLC', price: 2640.0, change: 1.4, conviction: 'C:9', rsi: 53.8, macd: 'CONSOLIDATING', obv: 'NEUTRAL', currency: 'GBP', sector: 'Integrated Energy' }
-    ],
-    TIER_2: [
-      { ticker: 'RR', name: 'Rolls-Royce Holdings', price: 542.0, change: 3.8, conviction: 'C:9', rsi: 57.2, macd: 'BULLISH_HOOK', obv: 'SURGING', currency: 'GBP', sector: 'Civil Aerospace & SMR' }
-    ],
-    POI_SNIPER: [
-      { ticker: 'GGP', name: 'Greatland Gold PLC', price: 6.95, change: 6.4, conviction: 'C:8', rsi: 43.8, macd: 'BULLISH_HOOK', obv: 'ACCUMULATING', currency: 'GBP', sector: 'Havieron Gold-Copper' }
-    ]
-  },
-  TSX: {
-    OPPORTUNITY_B: [],
-    TIER_3: [
-      { ticker: 'PMET', name: 'Patriot Battery Metals', price: 4.85, change: 9.8, conviction: 'C:8', rsi: 42.5, macd: 'BULLISH_HOOK', obv: 'SURGING', currency: 'CAD', sector: 'Corvette Lithium Pegmatite' },
-      { ticker: 'FIL', name: 'Filo Mining Corp', price: 21.40, change: 4.2, conviction: 'C:9', rsi: 48.9, macd: 'STEADY', obv: 'ACCUMULATING', currency: 'CAD', sector: 'Filo del Sol Copper-Gold' }
-    ],
-    TIER_1: [
-      { ticker: 'SHOP', name: 'Shopify Inc', price: 108.50, change: 2.8, conviction: 'C:9', rsi: 54.2, macd: 'BULLISH_HOOK', obv: 'SURGING', currency: 'CAD', sector: 'Global E-Commerce Platform' }
-    ],
-    TIER_2: [
-      { ticker: 'IVN', name: 'Ivanhoe Mines Ltd', price: 18.25, change: 3.1, conviction: 'C:9', rsi: 52.4, macd: 'STEADY', obv: 'NEUTRAL', currency: 'CAD', sector: 'Kamoa-Kakula Ultra Copper' }
-    ],
-    POI_SNIPER: [
-      { ticker: 'EU', name: 'EnCore Energy Corp', price: 4.12, change: 7.5, conviction: 'C:8', rsi: 45.6, macd: 'BULLISH_HOOK', obv: 'ACCUMULATING', currency: 'CAD', sector: 'In-Situ Uranium Extraction' }
-    ]
-  }
-};
-
+// Zero-Fake-Fallback Law (Rule 27/78): Never populate mock/demo ticker arrays when live radar is empty or loading.
 const PERSONAS = [
   { id: 'GEOLOGIST', label: '⛏️ Mining Geologist', desc: 'Exploration assays, drill grade-thickness & commodity trends' },
   { id: 'BIOTECH', label: '🧬 Biotech Clinical Auditor', desc: 'FDA/TGA clinical phases, primary endpoints & cash runway' },
@@ -352,8 +270,12 @@ export default function App() {
   const handleStageOrder = (ticker, data) => {
     const orderData = data || (typeof ticker === 'object' ? ticker : {});
     const tickerSymbol = typeof ticker === 'string' ? ticker : (orderData.ticker || 'ASSET');
-    const rawPrice = Number(orderData.price ?? 1.0);
-    const ceilingPrice = (rawPrice * 1.01).toFixed(3);
+    const rawPrice = Number(orderData.price || 0);
+    if (!Number.isFinite(rawPrice) || rawPrice <= 0) {
+      setSelectedTicker(null);
+      return;
+    }
+    const ceilingPrice = (rawPrice * 1.02).toFixed(rawPrice < 1 ? 4 : 3);
     setStagedNotification({
       ticker: tickerSymbol,
       price: ceilingPrice,
@@ -415,8 +337,8 @@ export default function App() {
   const currentExMeta = exchangeData?.[activeExchange] || {};
   const isExtendedHours = currentExMeta.session_phase === 'PRE_MARKET' || currentExMeta.session_phase === 'AFTER_HOURS';
   const liveTiers = radarData?.tiers;
-  const liveTierList = liveTiers && liveTiers[activeTier] && liveTiers[activeTier].length > 0 ? liveTiers[activeTier] : null;
-  const tickerList = liveTierList || MOCK_TICKERS[activeExchange]?.[activeTier] || [];
+  const liveTierList = liveTiers && Array.isArray(liveTiers[activeTier]) ? liveTiers[activeTier] : [];
+  const tickerList = liveTierList;
 
   return (
     <div className={`min-h-screen flex flex-col font-sans selection:bg-emerald-500 selection:text-black transition-colors duration-200 ${isMobileMode ? 'pb-16' : ''} ${isLight ? "bg-slate-50 text-slate-900" : "bg-[#0a0e17] text-slate-100"}`}>
@@ -936,11 +858,11 @@ export default function App() {
             activeExchange={activeExchange}
             theme={theme}
             counts={{
-              OPPORTUNITY_B: radarData?.counts?.OPPORTUNITY_B ?? (MOCK_TICKERS[activeExchange]?.OPPORTUNITY_B?.length || 0),
-              TIER_3: radarData?.counts?.TIER_3 ?? (MOCK_TICKERS[activeExchange]?.TIER_3?.length || 0),
-              TIER_1: radarData?.counts?.TIER_1 ?? (MOCK_TICKERS[activeExchange]?.TIER_1?.length || 0),
-              TIER_2: radarData?.counts?.TIER_2 ?? (MOCK_TICKERS[activeExchange]?.TIER_2?.length || 0),
-              POI_SNIPER: radarData?.counts?.POI_SNIPER ?? (MOCK_TICKERS[activeExchange]?.POI_SNIPER?.length || 0)
+              OPPORTUNITY_B: radarData?.counts?.OPPORTUNITY_B ?? 0,
+              TIER_3: radarData?.counts?.TIER_3 ?? 0,
+              TIER_1: radarData?.counts?.TIER_1 ?? 0,
+              TIER_2: radarData?.counts?.TIER_2 ?? 0,
+              POI_SNIPER: radarData?.counts?.POI_SNIPER ?? 0
             }}
           />
 
@@ -1247,7 +1169,7 @@ export default function App() {
               name: t.name || t.company || t.ticker,
               price: t.price ?? t.livePrice ?? 0,
               change: t.plPct ?? t.change ?? 0,
-              conviction: t.conviction || 'C:9',
+              conviction: t.conviction || 'C:0',
               currency: t.currency || userSession?.currency || 'AUD'
             });
           }}
@@ -1275,13 +1197,16 @@ export default function App() {
           userSession={userSession}
           activeExchange={activeExchange}
           theme={theme}
-          onStageFromAI={(t) => {
+          onStageFromAI={(payload) => {
+            const isObj = payload && typeof payload === 'object';
+            const sym = isObj ? payload.ticker : payload;
             setSelectedTicker({
-              ticker: t,
-              name: t,
-              price: 14.50,
-              conviction: 'C:9',
-              currency: 'AUD'
+              ...(isObj ? payload : {}),
+              ticker: sym,
+              name: (isObj && payload.name) || sym,
+              price: isObj && Number(payload.price) > 0 ? Number(payload.price) : 0,
+              conviction: (isObj && payload.conviction) || 'C:0',
+              currency: (isObj && payload.currency) || (activeExchange === 'NYSE' ? 'USD' : activeExchange === 'LSE' ? 'GBP' : activeExchange === 'TSX' ? 'CAD' : 'AUD')
             });
           }}
         />
@@ -1293,13 +1218,16 @@ export default function App() {
           userSession={userSession}
           activeExchange={activeExchange}
           theme={theme}
-          onStageFromAI={(t) => {
+          onStageFromAI={(payload) => {
+            const isObj = payload && typeof payload === 'object';
+            const sym = isObj ? payload.ticker : payload;
             setSelectedTicker({
-              ticker: t,
-              name: t,
-              price: 14.50,
-              conviction: 'C:9',
-              currency: 'AUD'
+              ...(isObj ? payload : {}),
+              ticker: sym,
+              name: (isObj && payload.name) || sym,
+              price: isObj && Number(payload.price) > 0 ? Number(payload.price) : 0,
+              conviction: (isObj && payload.conviction) || 'C:0',
+              currency: (isObj && payload.currency) || (activeExchange === 'NYSE' ? 'USD' : activeExchange === 'LSE' ? 'GBP' : activeExchange === 'TSX' ? 'CAD' : 'AUD')
             });
           }}
         />
@@ -1480,6 +1408,7 @@ export default function App() {
         onClose={() => setIsRunwayOpen(false)}
         activeExchange={activeExchange}
         exchangeData={exchangeData}
+        liveTargets={tickerList}
         userSession={userSession}
         onStageOrder={(order) => {
           handleStageOrder(order);

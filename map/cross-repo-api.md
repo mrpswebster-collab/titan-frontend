@@ -1,0 +1,67 @@
+---
+type: api-contract
+status: verified
+verified_date: 2026-12-05
+verified_commit: ecdb79e
+description: Verified cross-repo HTTP, SSE, and FastMCP contract map between titan-frontend and titan-quant-system
+---
+
+# Cross-Repo API Contract Map (`titan-frontend` <-> `titan-quant-system`)
+
+Authoritative, source-verified mapping of every outbound HTTP, SSE, and FastMCP contract from `mrpswebster-collab/titan-frontend` (`ecdb79e`) to `mrpswebster-collab/titan-quant-system` (`5af4d34`).
+
+## Transport & Security Envelope
+
+- **Frontend transport:** `src/lib/apiClient.js:13-159` -> resolves `VITE_API_BASE` or `https://asx-quant-brain.onrender.com`; sends `X-Titan-CSRF: 1`, `X-Requested-With: XMLHttpRequest`, `Authorization: Bearer <token>`, `credentials: 'include'`.
+- **Backend CORS:** `titan-quant-system/app/main.py:37-44` -> allows `ALLOWED_ORIGINS` + regex `^https://(titan-frontend[a-z0-9-]*|asx-quant-brain[a-z0-9-]*)\.onrender\.com$`.
+- **Frontend CSP:** `titan-frontend/render.yaml:13` -> `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://asx-quant-brain.onrender.com`.
+
+## Verified Matching Endpoints (`live`)
+
+| Method & Path | Frontend Caller (`titan-frontend`) | Backend Handler (`titan-quant-system`) | Auth / Notes |
+|---|---|---|---|
+| `GET /api/v2/exchanges/status` | `src/hooks/useExchangeStatus.js:11` | `app/api/gateway_v2.py:1126` (`get_all_exchanges_status`) | Public exchange session clocks |
+| `GET /api/v2/scanner/radar?exchange=` | `src/hooks/useRadarScanner.js:15` | `app/api/gateway_v2.py:1148` (`get_scanner_radar`) | Public; capped <=25 items/tier (Rule 26/76) |
+| `GET /api/v2/portfolio/fleet` | `src/hooks/useFleetPortfolio.js:16`, `src/components/AIAnalystTerminalView.jsx:133` | `app/api/gateway_v2.py:1914` (`get_authenticated_portfolio_fleet`) | Bearer token; Rule 19 tenant isolation |
+| `GET /api/v2/portfolio/inception` | `src/hooks/useInceptionLedger.js:19`, `src/components/InteractiveKinematicDrawer.jsx:95` | `app/api/portfolio_api.py:72` (mounted `/api` in `app/main.py:52`) | Supports `?workbook=` and `?ticker=` |
+| `GET /api/ticker/{ticker}/analytics?limit=30` | `src/components/InteractiveKinematicDrawer.jsx:54` | `app/api/telemetry.py:1814` (`get_ticker_analytics`, mounted `/api`) | 30-bar Option A kinematic telemetry |
+| `GET /api/v2/auth/config` | `src/components/InstitutionalGateAndSetupWizard.jsx:215` | `app/api/gateway_v2.py:808` (`get_public_auth_config`) | Public Google Client ID & auth modes |
+| `POST /api/v2/auth/handshake` | `src/components/InstitutionalGateAndSetupWizard.jsx:276` | `app/api/gateway_v2.py:1536` (`customer_handshake`) | Exchanges Google/invite credentials for session |
+| `POST /api/v2/auth/login-with-pin` | `src/components/InstitutionalGateAndSetupWizard.jsx:321` | `app/api/gateway_v2.py:933` (`login_with_pin`) | Email + PIN login |
+| `POST /api/v2/auth/forgot-pin` | `src/components/InstitutionalGateAndSetupWizard.jsx:370` | `app/api/gateway_v2.py:1057` (`forgot_pin`) | Triggers PIN reset flow |
+| `POST /api/v2/auth/reset-pin` | `src/components/InstitutionalGateAndSetupWizard.jsx:402` | `app/api/gateway_v2.py:1089` (`reset_pin`) | Completes PIN reset |
+| `POST /api/v2/onboarding/provision-drive` | `src/components/InstitutionalGateAndSetupWizard.jsx:437` | `app/api/gateway_v2.py:3421` (`provision_turnkey_drive_endpoint`) | Creates customer Drive workbook via `gdrive_service` |
+| `POST /api/v2/tenants/onboard` | `src/components/PortfolioHoldingsView.jsx:222`, `src/components/FleetSetupView.jsx:262` | `app/api/gateway_v2.py:1679` (`onboard_customer_tenant`) | Links existing Sheet ID to tenant |
+| `GET /api/v2/settings/global` | `src/components/WorkbookAutoBuilderModal.jsx:421` | `app/api/gateway_v2.py:2646` (`get_global_intelligence_settings`) | Reads tenant intelligence settings |
+| `POST /api/v2/settings/global` | `src/components/WorkbookAutoBuilderModal.jsx:460` | `app/api/gateway_v2.py:2693` (`save_global_intelligence_settings`) | Persists tenant intelligence settings |
+| `POST /api/v2/workbooks/auto-build` | `src/components/WorkbookAutoBuilderModal.jsx:553` | `app/api/gateway_v2.py:2751` (`auto_build_or_update_workbook`) | Builds/updates workbook Config & tabs |
+| `POST /api/v2/agent/analyze` | `src/components/AIAnalystTerminalView.jsx:200` | `app/api/gateway_v2.py:3100` (`post_agent_analyze`) | Live AI analyst query |
+| `POST /api/v2/backtest/run` | `src/components/BacktestLabModal.jsx:72` | `app/api/gateway_v2.py:3184` (`post_backtest_run`) | Walk-forward simulation |
+| `GET /api/v2/admin/invite-codes` | `src/components/FleetSetupView.jsx:104` | `app/api/gateway_v2.py:2526` (`list_admin_invite_codes`) | Admin RBAC |
+| `POST /api/v2/admin/invite-codes` | `src/components/FleetSetupView.jsx:179` | `app/api/gateway_v2.py:2501` (`create_admin_invite_code`) | Admin RBAC |
+| `POST /api/v2/agent/run-premarket` | `src/components/FleetSetupView.jsx:221` | `app/api/gateway_v2.py:3505` (`trigger_premarket_scan_endpoint`) | Triggers `cloud_agent_runner.run_premarket_briefing` |
+| `POST /api/v2/sandbox/simulate-trade` | `src/components/FleetSetupView.jsx:237` | `app/api/gateway_v2.py:3598` (`simulate_sandbox_trade_endpoint`) | Runs Law Zero sandbox trade |
+| `GET /api/v2/agent/stream` (SSE) | `src/components/FleetSetupView.jsx:161` (`EventSource`) | `app/api/gateway_v2.py:3556` (`stream_agent_events_endpoint`) | Real-time daemon event bus |
+| `SSE /mcp/sse` (FastMCP) | `src/components/FleetSetupView.jsx:870-928` (config export), `AICopilotView.jsx:874` (display only) | `app/main.py:83` -> `app/api/mcp.py` (`mcp_asgi_app`) | 11 `@mcp.tool()` tools; `/messages` 307-redirects to `/mcp/messages` |
+
+## Verified Contract Drifts / 404 Mismatches (`ghost` — Actionable Findings)
+
+These 5 frontend calls were verified against `titan-quant-system` (`5af4d34`) and **do not resolve** on the backend:
+
+| # | Frontend Call (`titan-frontend`) | Backend Reality (`titan-quant-system`) | Impact |
+|---|---|---|---|
+| 1 | `POST /api/v2/mcp/generate-token` (`src/components/FleetSetupView.jsx:118`) | Backend defines `POST /api/v2/auth/mcp-token` (`app/api/gateway_v2.py:3328`) | 404 when generating customer MCP tokens from Fleet Setup |
+| 2 | `POST /api/v2/admin/allowlist-email` (`src/components/FleetSetupView.jsx:199`) | Backend defines `POST /api/v2/admin/allowlist` (`app/api/gateway_v2.py:2539`) | 404 when allowlisting an email from Fleet Setup |
+| 3 | `POST /api/v2/onboarding/verify-handshake` (`src/components/InstitutionalGateAndSetupWizard.jsx:502`) | **No matching route** in `app/api/gateway_v2.py` or any router | 404 during workbook handshake verification step |
+| 4 | `GET /api/v2/sentinel/status` (`src/hooks/useSentinelStatus.js:14`) | **No matching route**; backend exposes `GET /api/v2/agent/status` (`gateway_v2.py:3496`) and `GET /api/v2/controller/status` (`:3703`) | Hook fails with 404 if mounted (currently unimported by `App.jsx`) |
+| 5 | `POST /api/v2/telemetry/security` (`src/lib/telemetry.js:21`) | **No matching route**; backend security router is `/api/security/{clearance,scan,kill_switch}` (`app/api/security.py`) | Silent 404 on fire-and-forget security telemetry events |
+
+## Secondary Cross-Repo Drift: Embedded Frontend Mirror
+
+`titan-quant-system/frontend/` is a second copy of this UI built by backend CI (`.github/workflows/production_gate.yml:24-28`) and served statically from `frontend_dist/` at `/portal` (`app/main.py:78-80`). As of 2026-12-05, `titan-frontend` and `titan-quant-system/frontend/` differ across **15+ files** (`src/App.jsx`, `AICopilotView.jsx`, `ProCockpitView.jsx`, `SignalInceptionView.jsx`, `PortfolioHoldingsView.jsx`, `FleetSetupView.jsx`, `InteractiveKinematicDrawer.jsx`, `DualClockTelemetryBar.jsx`, etc., and `AGENTS.md` exists only in `titan-frontend`).
+
+## See
+
+- [api-client](objects/core/api-client.md)
+- [effects/CONTEXT.md](effects/CONTEXT.md)
+- Mirror contract in backend repo: `titan-quant-system/map/cross-repo-api.md`

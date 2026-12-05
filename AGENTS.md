@@ -1,5 +1,13 @@
 # Titan Quant System AI Guidelines
 
+> **ICM Navigation (L0/L1 Entry):** Start here for repo orientation and edit-impact checks before touching code:
+> - [CONTEXT.md](CONTEXT.md) — Repo layout, build/test commands, live vs leftover surfaces
+> - [map/AGENTS.md](map/AGENTS.md) — ICM System Map catalog (nouns, verbs, name collisions)
+> - [map/effects/CONTEXT.md](map/effects/CONTEXT.md) — Change-impact index ("what else moves?")
+> - [map/cross-repo-api.md](map/cross-repo-api.md) — Cross-repo API contract map (`titan-frontend` <-> `titan-quant-system`)
+>
+> *ICM Invariant 2 exception:* This root `AGENTS.md` exceeds 60 lines intentionally to preserve all binding trading and governance rules verbatim (Preservation-First law). Use `map/AGENTS.md` as the compact (<60-line) L0 catalog.
+
 **CRITICAL: DO NOT REVERT AI "BUY" INTENTIONS**
 
 Historically, the AI system was mechanically restricted from issuing a `BUY` intention for assets that were not already in the portfolio (forcing it to output `MON` instead). This caused the system to miss significant market opportunities (e.g., massive multi-bagger runs).

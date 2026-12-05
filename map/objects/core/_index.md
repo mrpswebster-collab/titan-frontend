@@ -5,4 +5,4 @@
 - [App Shell (`src/main.jsx` & `src/App.jsx`)](app-shell.md) - Root SPA shell coordinating main tabs, exchange/tier/persona filters, modals, and live radar state (verified)
 - [Auth Context & Supabase Client (`AuthContext.jsx` & `supabaseClient.js`)](auth-context.md) - Supabase Auth React context providing session state, RBAC admin privilege checks, and sign-in/out actions (verified)
 - [Query Client & Zod Schemas (`queryClient.js` & `schemas.js`)](query-and-schemas.md) - TanStack QueryClient configuration and Zod runtime validation schemas for tickers, capital, PINs, and API payloads (verified)
-- [Sanitization & Security Telemetry (`sanitize.js` & `telemetry.js`)](telemetry-and-sanitize.md) - DOMPurify HTML/text sanitization helpers and security telemetry dispatcher (drifted backend endpoint) (verified)
+- [Sanitization & Security Telemetry (`sanitize.js` & `telemetry.js`)](telemetry-and-sanitize.md) - DOMPurify HTML/text sanitization helpers and live security telemetry dispatcher (verified)

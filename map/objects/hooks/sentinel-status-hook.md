@@ -1,49 +1,50 @@
 ---
 type: object
 cluster: hooks
-universe: ghost
+universe: live
 status: verified
 verified_date: 2026-12-05
 verified_commit: ecdb79e
 entity: src/hooks/useSentinelStatus.js
-description: Hook polling GET /api/v2/sentinel/status (ghost/drifted — backend route does not exist)
+description: Live TanStack Query hook polling GET /api/v2/sentinel/status with 30s auto-refetch
 ---
 
 # Sentinel Status Hook (`useSentinelStatus.js`)
 
-TanStack Query hook designed to poll Sentinel daemon health at `GET /api/v2/sentinel/status`.
+TanStack Query hook polling Autonomous Cloud Sentinel daemon health and recent activity events at `GET /api/v2/sentinel/status`.
 
 ## Why this shape
 
-Created alongside the other `src/hooks/*` wrappers to surface Sentinel thought-stream / status badges, but the target path drifted from the backend's actual status endpoints.
+Standardizes Sentinel daemon polling alongside the other `src/hooks/*` wrappers with 30-second refetching, exponential retry backoff, and derived `ONLINE_ACTIVE` / `OFFLINE` status + bounded `events` list for `FleetSetupView`.
 
 ## Shape
 
-- Calls `apiClient.get('/api/v2/sentinel/status')` (`src/hooks/useSentinelStatus.js:11-42`).
-- **Universe = `ghost` (verified drift):** `titan-quant-system` defines **no** `/api/v2/sentinel/status` route; live backend status endpoints are `GET /api/v2/agent/status` (`app/api/gateway_v2.py:3496`) and `GET /api/v2/controller/status` (`app/api/gateway_v2.py:3703`), plus SSE stream `GET /api/v2/agent/stream` (`:3556`).
+- Calls `apiClient.get('/api/v2/sentinel/status')` (`src/hooks/useSentinelStatus.js:11-42`) with `queryKey: ['sentinel', 'status']`, `refetchInterval: 30000`, and `retry: 3`.
+- **Universe = `live`:** Resolves directly against `GET /api/v2/sentinel/status` in `titan-quant-system/app/api/gateway_v2.py` (returning `status`, `is_running`, and recent bounded `events`), alongside `GET /api/v2/agent/status` and SSE stream `GET /api/v2/agent/stream`.
+- Consumed live by `src/components/FleetSetupView.jsx:51` to seed `agentStatus` and `agentEvents`.
 
-Citations: `src/hooks/useSentinelStatus.js:5-42`, `src/hooks/index.js:1-5`
+Citations: `src/hooks/useSentinelStatus.js:5-42`, `src/hooks/index.js:1-5`, `src/components/FleetSetupView.jsx:51, 135-149`
 
 ## Connected to
 
 - **owns:** `useSentinelStatus`.
 - **owned-by:** `src/hooks/`.
-- **joins:** [api-client](../core/api-client.md), [cross-repo-api.md](../../cross-repo-api.md), `tests/unit/hooks.test.jsx`.
-- **looks-like-but-is-not:** Live daemon telemetry in `FleetSetupView.jsx:161` uses `EventSource('/api/v2/agent/stream')`, NOT `useSentinelStatus`.
+- **joins:** [api-client](../core/api-client.md), [fleet-setup-and-wizards](../views/fleet-setup-and-wizards.md), [cross-repo-api.md](../../cross-repo-api.md), `tests/unit/hooks.test.jsx`, `tests/unit/api-contract-drifts.test.jsx`.
+- **looks-like-but-is-not:** `FleetSetupView.jsx:161` also opens `EventSource('/api/v2/agent/stream')` for real-time push events; `useSentinelStatus` handles periodic status + initial event hydration via HTTP polling.
 
 ## If you change this
 
-- **Hits:** `tests/unit/hooks.test.jsx` and any future view wired to `useSentinelStatus`.
+- **Hits:** `src/components/FleetSetupView.jsx`, `tests/unit/hooks.test.jsx`, `tests/unit/api-contract-drifts.test.jsx`, `tests/e2e/mockHarness.js`.
 - **Does not hit:** `FleetSetupView.jsx`'s SSE event bus or `DualClockTelemetryBar.jsx`.
 
 ## Surfaces
 
 | Surface | Role |
 |---|---|
-| `src/hooks/index.js`, `tests/unit/hooks.test.jsx` | Exported & unit-tested |
-| `titan-quant-system` | Currently returns 404 (unwired) |
+| `src/hooks/index.js`, `src/components/FleetSetupView.jsx` | Exported & mounted for Sentinel daemon status |
+| `titan-quant-system/app/api/gateway_v2.py` | Serves live `GET /api/v2/sentinel/status` JSON |
 
 ## See
 
 - Source: `src/hooks/useSentinelStatus.js`
-- Drift record: [cross-repo-api.md](../../cross-repo-api.md)
+- Contract record: [cross-repo-api.md](../../cross-repo-api.md)

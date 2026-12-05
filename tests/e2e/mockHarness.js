@@ -443,6 +443,16 @@ export const MOCK_MCP_TOKEN = {
   expires_at: new Date(Date.now() + 3600 * 24 * 1000).toISOString(),
   scopes: ['read:scanner', 'stage:order', 'read:portfolio'],
   cli_command: 'fastmcp run --token mcp-bearer-token-titan-quant-live',
+  sse_endpoint: 'https://asx-quant-brain.onrender.com/mcp/sse?token=mcp-bearer-token-titan-quant-live',
+  mcp_config_json: {
+    mcpServers: {
+      'titan-trader': {
+        url: 'https://asx-quant-brain.onrender.com/mcp/sse?token=mcp-bearer-token-titan-quant-live',
+        transport: 'sse',
+      },
+    },
+  },
+  cli_install_command: 'agy mcp add titan-desk --url "https://asx-quant-brain.onrender.com/mcp/sse?token=mcp-bearer-token-titan-quant-live"',
 };
 
 // Set up authenticated user session in localStorage
@@ -636,11 +646,65 @@ export function setupHermeticHarness(customOverrides = {}) {
       });
     }
 
-    if (url.includes('/api/v2/mcp/token') || url.includes('/api/v2/mcp/rotate')) {
+    if (
+      url.includes('/api/v2/auth/mcp-token') ||
+      url.includes('/api/v2/mcp/generate-token') ||
+      url.includes('/api/v2/mcp/token') ||
+      url.includes('/api/v2/mcp/rotate')
+    ) {
       return new Response(JSON.stringify(MOCK_MCP_TOKEN), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
       });
+    }
+
+    if (url.includes('/api/v2/admin/allowlist')) {
+      let email = 'client@titan.capital';
+      try {
+        const parsed = init.body ? JSON.parse(init.body) : {};
+        if (parsed.email) email = parsed.email;
+      } catch (e) {}
+      return new Response(
+        JSON.stringify({
+          status: 'allowlisted',
+          email,
+          allowlisted_emails: [email],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (url.includes('/api/v2/onboarding/verify-handshake')) {
+      let parsed = {};
+      try {
+        parsed = init.body ? JSON.parse(init.body) : {};
+      } catch (e) {}
+      return new Response(
+        JSON.stringify({
+          status: 'verified',
+          spreadsheet_id: parsed.spreadsheet_id || 'SHEET-FLEET-NODE-01',
+          portfolio_name: parsed.portfolio_name || 'Primary Trading Node',
+          currency: parsed.currency || 'AUD',
+          starting_capital: parsed.starting_capital || 25000,
+          kelly_fraction: parsed.kelly_fraction ?? 0.5,
+          chase_limit_pct: parsed.chase_limit_pct ?? 2.0,
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (url.includes('/api/v2/telemetry/security')) {
+      let parsed = {};
+      try {
+        parsed = init.body ? JSON.parse(init.body) : {};
+      } catch (e) {}
+      return new Response(
+        JSON.stringify({
+          status: 'recorded',
+          event_type: parsed.event_type || 'UNKNOWN',
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
     }
 
     if (url.includes('/api/v2/portfolio/settings')) {

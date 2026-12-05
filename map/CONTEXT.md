@@ -14,7 +14,7 @@ This map covers `mrpswebster-collab/titan-frontend` verified at branch `feature/
 |---|---|
 | `live` | Imported into `src/main.jsx` -> `src/App.jsx`, built by `npm run build`, deployed by `render.yaml`. |
 | `leftover` | Files still in `src/components/` or root docs with zero live imports from `App.jsx` (some covered by unit tests). Preserve per Preservation-First law unless explicitly removed. |
-| `ghost` | Endpoints called by the frontend (`src/hooks/useSentinelStatus.js`, `src/lib/telemetry.js`, parts of `FleetSetupView.jsx` and `InstitutionalGateAndSetupWizard.jsx`) whose backend route paths do not exist or have drifted in `titan-quant-system`. Documented in [cross-repo-api.md](cross-repo-api.md). |
+| `ghost` | Reserved for frontend endpoints whose backend routes do not exist or have drifted in `titan-quant-system` (currently 0 active cards — all 5 prior HTTP drifts were resolved on `feature/fix-api-contract-drifts`; see [cross-repo-api.md](cross-repo-api.md)). |
 
 ## Maintenance commands (run from repo root)
 

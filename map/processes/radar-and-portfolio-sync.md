@@ -30,7 +30,7 @@ Polling through shared TanStack Query keys deduplicates overlapping component re
 ## If you change this
 
 - **Hits:** [exchange-and-radar-hooks](../objects/hooks/exchange-and-radar-hooks.md), [portfolio-and-inception-hooks](../objects/hooks/portfolio-and-inception-hooks.md), [query-and-schemas](../objects/core/query-and-schemas.md), `tests/unit/hooks.test.jsx`.
-- **Does not hit:** `useSentinelStatus.js` (not invoked by `App.jsx`; currently drifted/404).
+- **Does not hit:** `useSentinelStatus.js` (polled independently by `FleetSetupView.jsx:51` via `GET /api/v2/sentinel/status`).
 
 ## Surfaces
 

@@ -19,18 +19,18 @@ Consolidates high-privilege setup, RBAC admin operations, and multi-tenant Googl
 
 ## Shape
 
-- `InstitutionalGateAndSetupWizard.jsx` (1922L): calls `GET /api/v2/auth/config` (`:215`), `POST /api/v2/auth/handshake` (`:276`), `POST /api/v2/auth/login-with-pin` (`:321`), `POST /api/v2/auth/forgot-pin` (`:370`), `POST /api/v2/auth/reset-pin` (`:402`), `POST /api/v2/onboarding/provision-drive` (`:437`), and **drifted** `POST /api/v2/onboarding/verify-handshake` (`:502` — 404 on backend).
-- `FleetSetupView.jsx` (1076L): opens `EventSource('/api/v2/agent/stream')` (`:161`), calls `/api/v2/admin/invite-codes` (`:104, :179`), `/api/v2/agent/run-premarket` (`:221`), `/api/v2/sandbox/simulate-trade` (`:237`), `/api/v2/tenants/onboard` (`:262`), plus **2 drifted paths**: `POST /api/v2/mcp/generate-token` (`:118`, backend expects `/api/v2/auth/mcp-token`) and `POST /api/v2/admin/allowlist-email` (`:199`, backend expects `/api/v2/admin/allowlist`).
-- `WorkbookAutoBuilderModal.jsx` (1513L): calls `GET/POST /api/v2/settings/global` (`:421, :460`) and `POST /api/v2/workbooks/auto-build` (`:553`). All 3 match `gateway_v2.py`.
+- `InstitutionalGateAndSetupWizard.jsx` (1923L): calls `GET /api/v2/auth/config` (`:215`), `POST /api/v2/auth/handshake` (`:276`), `POST /api/v2/auth/login-with-pin` (`:321`), `POST /api/v2/auth/forgot-pin` (`:370`), `POST /api/v2/auth/reset-pin` (`:402`), `POST /api/v2/onboarding/provision-drive` (`:437`), and live `POST /api/v2/onboarding/verify-handshake` (`:502`).
+- `FleetSetupView.jsx` (1077L): polls `useSentinelStatus()` (`GET /api/v2/sentinel/status`, `:51`), opens `EventSource('/api/v2/agent/stream')` (`:161`), calls `/api/v2/admin/invite-codes` (`:104, :179`), canonical `POST /api/v2/auth/mcp-token` (`:118`), canonical `POST /api/v2/admin/allowlist` (`:199`), `/api/v2/agent/run-premarket` (`:221`), `/api/v2/sandbox/simulate-trade` (`:237`), and `/api/v2/tenants/onboard` (`:262`).
+- `WorkbookAutoBuilderModal.jsx` (1513L): calls `GET/POST /api/v2/settings/global` (`:421, :460`) and `POST /api/v2/workbooks/auto-build` (`:553`). All routes match `gateway_v2.py`.
 - Supporting modals imported by `App.jsx`: `DualClockTelemetryBar`, `ExchangeSwitcherTabs`, `UniversalTierSelector`, `FinTechProSuiteModal`, `GuidedTourModal`, `HelpTooltip`, `SecurityThreatModal`, `SequencedTradingRunwayModal`, `UserCredentialsModal`.
 
-Citations: `src/components/InstitutionalGateAndSetupWizard.jsx:215-502`, `src/components/FleetSetupView.jsx:104-262, 870-928`, `src/components/WorkbookAutoBuilderModal.jsx:421-553`
+Citations: `src/components/InstitutionalGateAndSetupWizard.jsx:215-515`, `src/components/FleetSetupView.jsx:51, 104-262, 870-928`, `src/components/WorkbookAutoBuilderModal.jsx:421-553`
 
 ## Connected to
 
 - **owns:** Production login session creation (`localStorage.titan_user_session`), SSE event subscriber, MCP config generator, turnkey workbook builder UI.
 - **owned-by:** [app-shell](../core/app-shell.md) (and `WorkbookAutoBuilderModal` is also opened from `ProCockpitView.jsx` & `FleetSetupView.jsx`).
-- **joins:** [api-client](../core/api-client.md), [auth-and-onboarding](../../processes/auth-and-onboarding.md), [daemon-stream-and-admin-ops](../../processes/daemon-stream-and-admin-ops.md), [cross-repo-api.md](../../cross-repo-api.md).
+- **joins:** [api-client](../core/api-client.md), [sentinel-status-hook](../hooks/sentinel-status-hook.md), [auth-and-onboarding](../../processes/auth-and-onboarding.md), [daemon-stream-and-admin-ops](../../processes/daemon-stream-and-admin-ops.md), [cross-repo-api.md](../../cross-repo-api.md).
 - **looks-like-but-is-not:** [legacy-auth-modals](legacy-auth-modals.md) (`CustomerAuthModal`, `SupabaseAuthModal`, `ProtectedRoute`) are NOT mounted by `App.jsx`.
 
 ## If you change this

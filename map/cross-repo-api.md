@@ -42,19 +42,24 @@ Authoritative, source-verified mapping of every outbound HTTP, SSE, and FastMCP 
 | `POST /api/v2/agent/run-premarket` | `src/components/FleetSetupView.jsx:221` | `app/api/gateway_v2.py:3505` (`trigger_premarket_scan_endpoint`) | Triggers `cloud_agent_runner.run_premarket_briefing` |
 | `POST /api/v2/sandbox/simulate-trade` | `src/components/FleetSetupView.jsx:237` | `app/api/gateway_v2.py:3598` (`simulate_sandbox_trade_endpoint`) | Runs Law Zero sandbox trade |
 | `GET /api/v2/agent/stream` (SSE) | `src/components/FleetSetupView.jsx:161` (`EventSource`) | `app/api/gateway_v2.py:3556` (`stream_agent_events_endpoint`) | Real-time daemon event bus |
+| `POST /api/v2/auth/mcp-token` | `src/components/FleetSetupView.jsx:118` | `app/api/gateway_v2.py:3334` (`generate_customer_mcp_token_endpoint`, alias `/api/v2/mcp/generate-token` `:3336`) | Bearer token; generates scoped FastMCP credentials |
+| `POST /api/v2/admin/allowlist` | `src/components/FleetSetupView.jsx:199` | `app/api/gateway_v2.py:2539` (`add_email_to_allowlist`, alias `/api/v2/admin/allowlist-email` `:2541`) | Admin RBAC; pre-approves client email |
+| `POST /api/v2/onboarding/verify-handshake` | `src/components/InstitutionalGateAndSetupWizard.jsx:502` | `app/api/gateway_v2.py:3880` (`verify_onboarding_handshake_endpoint`) | Bearer token; Rule 19 Zero-Trust tenant sheet binding |
+| `GET /api/v2/sentinel/status` | `src/hooks/useSentinelStatus.js:14` (mounted in `FleetSetupView.jsx:51`) | `app/api/gateway_v2.py:3953` (`get_sentinel_status_endpoint`, alongside `/api/v2/agent/status` `:3513`) | Returns daemon status, `is_running`, and recent bounded `events` |
+| `POST /api/v2/telemetry/security` | `src/lib/telemetry.js:21` | `app/api/gateway_v2.py:4034` (`ingest_security_telemetry_endpoint`) | Unauthenticated `sendBeacon`/keepalive audit + high-severity alarms |
 | `SSE /mcp/sse` (FastMCP) | `src/components/FleetSetupView.jsx:870-928` (config export), `AICopilotView.jsx:874` (display only) | `app/main.py:83` -> `app/api/mcp.py` (`mcp_asgi_app`) | 11 `@mcp.tool()` tools; `/messages` 307-redirects to `/mcp/messages` |
 
-## Verified Contract Drifts / 404 Mismatches (`ghost` — Actionable Findings)
+## Previously Identified Contract Drifts (`RESOLVED` on `feature/fix-api-contract-drifts`)
 
-These 5 frontend calls were verified against `titan-quant-system` (`5af4d34`) and **do not resolve** on the backend:
+All 5 previously flagged 404 contract drifts between `titan-frontend` and `titan-quant-system` have been **RESOLVED** (0 open HTTP contract drifts):
 
-| # | Frontend Call (`titan-frontend`) | Backend Reality (`titan-quant-system`) | Impact |
-|---|---|---|---|
-| 1 | `POST /api/v2/mcp/generate-token` (`src/components/FleetSetupView.jsx:118`) | Backend defines `POST /api/v2/auth/mcp-token` (`app/api/gateway_v2.py:3328`) | 404 when generating customer MCP tokens from Fleet Setup |
-| 2 | `POST /api/v2/admin/allowlist-email` (`src/components/FleetSetupView.jsx:199`) | Backend defines `POST /api/v2/admin/allowlist` (`app/api/gateway_v2.py:2539`) | 404 when allowlisting an email from Fleet Setup |
-| 3 | `POST /api/v2/onboarding/verify-handshake` (`src/components/InstitutionalGateAndSetupWizard.jsx:502`) | **No matching route** in `app/api/gateway_v2.py` or any router | 404 during workbook handshake verification step |
-| 4 | `GET /api/v2/sentinel/status` (`src/hooks/useSentinelStatus.js:14`) | **No matching route**; backend exposes `GET /api/v2/agent/status` (`gateway_v2.py:3496`) and `GET /api/v2/controller/status` (`:3703`) | Hook fails with 404 if mounted (currently unimported by `App.jsx`) |
-| 5 | `POST /api/v2/telemetry/security` (`src/lib/telemetry.js:21`) | **No matching route**; backend security router is `/api/security/{clearance,scan,kill_switch}` (`app/api/security.py`) | Silent 404 on fire-and-forget security telemetry events |
+| # | Contract | Resolution |
+|---|---|---|
+| 1 | `POST /api/v2/auth/mcp-token` | `FleetSetupView.jsx:118` updated from `/api/v2/mcp/generate-token` to canonical `/api/v2/auth/mcp-token`; backend also adds `/api/v2/mcp/generate-token` alias + `client_label` support for zero-downtime rollout. |
+| 2 | `POST /api/v2/admin/allowlist` | `FleetSetupView.jsx:199` updated from `/api/v2/admin/allowlist-email` to canonical `/api/v2/admin/allowlist`; backend also adds `/api/v2/admin/allowlist-email` alias for zero-downtime rollout. |
+| 3 | `POST /api/v2/onboarding/verify-handshake` | Live Rule 19 tenant-verified handler added on `titan-quant-system/app/api/gateway_v2.py` matching `InstitutionalGateAndSetupWizard.jsx:502`. |
+| 4 | `GET /api/v2/sentinel/status` | Live handler added on `titan-quant-system/app/api/gateway_v2.py` returning `status`, `is_running`, and bounded `events` matching `src/hooks/useSentinelStatus.js:14`. |
+| 5 | `POST /api/v2/telemetry/security` | Live bounded audit/alarm handler added on `titan-quant-system/app/api/gateway_v2.py` matching `src/lib/telemetry.js:21`. |
 
 ## Secondary Cross-Repo Drift: Embedded Frontend Mirror
 

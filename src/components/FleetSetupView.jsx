@@ -115,7 +115,7 @@ export default function FleetSetupView({
   const fetchMcpData = async () => {
     setMcpLoading(true);
     try {
-      const data = await apiClient.post('/api/v2/mcp/generate-token', {
+      const data = await apiClient.post('/api/v2/auth/mcp-token', {
         client_label: `${userSession?.name || 'Institutional'} Local Antigravity Agent`,
         spreadsheet_id: userSession?.spreadsheetId || 'CLIENT-PRIMARY-NODE'
       }, {
@@ -196,7 +196,7 @@ export default function FleetSetupView({
     e.preventDefault();
     if (!newEmailInput.trim()) return;
     try {
-      const data = await apiClient.post('/api/v2/admin/allowlist-email', {
+      const data = await apiClient.post('/api/v2/admin/allowlist', {
         email: newEmailInput.trim()
       }, {
         token: userSession?.idToken

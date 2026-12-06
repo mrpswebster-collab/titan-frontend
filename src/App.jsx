@@ -70,7 +70,7 @@ const resolveInitialTab = () => {
       }
     }
   } catch (e) {}
-  return 'SCANNER';
+  return 'AI_COPILOT';
 };
 
 export default function App() {

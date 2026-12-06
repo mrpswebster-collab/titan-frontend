@@ -5,3 +5,20 @@ export { useInceptionLedger } from './useInceptionLedger';
 export { useSentinelStatus } from './useSentinelStatus';
 export { useLearningSummary } from './useLearningSummary';
 export { useEmailIntel } from './useEmailIntel';
+export {
+  useQuantOSOverview,
+  useProtections,
+  useUpdateProtectionConfig,
+  useToggleTickerLock,
+  useHRPPreview,
+  useCrossSectionalAlpha,
+  useReflections,
+  useAddReflection,
+  useParityReplay,
+  useExecutionOrders,
+  useReconcileVenue,
+  useAdapterConfig,
+  useUpdateAdapterConfig,
+  useOppBPreview,
+  useCopilotDispatch,
+} from './useQuantOS';

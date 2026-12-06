@@ -2,13 +2,13 @@
 type: api-contract
 status: verified
 verified_date: 2026-12-06
-verified_commit: feature/v157-email-intel-and-icm-refresh
+verified_commit: feature/v158-quant-os-copilot
 description: Verified cross-repo HTTP, SSE, and FastMCP contract map between titan-frontend and titan-quant-system
 ---
 
 # Cross-Repo API Contract Map (`titan-frontend` <-> `titan-quant-system`)
 
-Authoritative, source-verified mapping of every outbound HTTP, SSE, and FastMCP contract from `mrpswebster-collab/titan-frontend` (`d080687` + `feature/v157-email-intel-and-icm-refresh`) to `mrpswebster-collab/titan-quant-system` (`079fe7d` + `feature/v157-email-intel-and-icm-refresh`).
+Authoritative, source-verified mapping of every outbound HTTP, SSE, and FastMCP contract from `mrpswebster-collab/titan-frontend` (`d080687` + `feature/v158-quant-os-copilot`) to `mrpswebster-collab/titan-quant-system` (`079fe7d` + `feature/v158-quant-os-copilot`).
 
 ## Transport & Security Envelope
 
@@ -50,7 +50,28 @@ Authoritative, source-verified mapping of every outbound HTTP, SSE, and FastMCP 
 | `POST /api/v2/telemetry/security` | `src/lib/telemetry.js:21` | `app/api/gateway_v2.py:4060` (`ingest_security_telemetry_endpoint`) | Unauthenticated `sendBeacon`/keepalive audit + high-severity alarms |
 | `GET /api/v2/intel/recent` & `GET /api/v2/intel/final-reports` | `src/hooks/useEmailIntel.js:18, 25` (`AICopilotView.jsx`) | `app/api/email_intel.py:323, 355` | Bearer JWT; RAM-only V157.13 Email Intel & Sovereign Final Ticker Reports |
 | `POST /api/v2/intel/copilot/query` | Live Copilot bridge (`AICopilotView.jsx`) | `app/api/email_intel.py:381` | Bearer JWT; RAM-only holding audit & catalyst summary |
-| `SSE /mcp/sse` (FastMCP) | `src/components/FleetSetupView.jsx:870-928` (config export), `AICopilotView.jsx:1127` (display only) | `app/main.py:83` -> `app/api/mcp.py` (`mcp_asgi_app`) | 11 `@mcp.tool()` tools; `/messages` 307-redirects to `/mcp/messages` |
+| `SSE /mcp/sse` (FastMCP) | `src/components/FleetSetupView.jsx:870-928` (config export), `AICopilotView.jsx:1127` (display only) | `app/main.py:83` -> `app/api/mcp.py` (`mcp_asgi_app`) | 19 `@mcp.tool()` tools (11 core + 8 V158 Quant OS); `/messages` 307-redirects to `/mcp/messages` |
+
+## V158 Quant OS Control Plane & Copilot Dispatch (`live`)
+
+All V158 endpoints enforce Bearer JWT / `x-token` authentication, Rule 19 per-tenant (`sheet_id`) isolation, Rule 26 bounded payloads (`<=25` items), and Rule 27/78 Zero-Fake-Data compliance.
+
+| Method & Path | Frontend / Client Caller | Backend Handler (`titan-quant-system`) | Auth / Notes |
+|---|---|---|---|
+| `GET /api/v2/quant-os/overview` | Quant OS Control Plane / Copilot (`?sheet_id=GLOBAL`) | `app/api/quant_os.py` | Consolidated snapshot: `protections`, `alpha` (top leaders + OOD), `reflections` (recent 10), `execution` (adapter + recent 15 orders), `portfolio_mode`, `crypto_clock`, `memory_mb` |
+| `GET /api/v2/quant-os/protections` | Quant OS Protections Panel (`?sheet_id=GLOBAL`) | `app/api/quant_os.py` | Active `TickerCooldownProtection`, `StoplossGuard`, `LowProfitTickerLock`, config & exit stats |
+| `POST /api/v2/quant-os/protections/config` | Quant OS Protections Panel / Copilot | `app/api/quant_os.py` | Updates per-tenant protection parameters (`cooldown_days`, `stoploss_guard_*`, `low_profit_*`, `enabled`) |
+| `POST /api/v2/quant-os/protections/lock` | Quant OS Protections Panel / Copilot | `app/api/quant_os.py` | Manually locks/unlocks a ticker for entry gating (never blocks exits or overrides Rule 20/70) |
+| `POST /api/v2/quant-os/portfolio/hrp-preview` | Quant OS Portfolio / HRP Sizing Panel | `app/api/quant_os.py` | Runs `compute_hrp_diagnostics` (HRPOpt + Ledoit-Wolf + correlation caps) & `check_correlation_cap` (Zero-N+1 batch query) |
+| `GET /api/v2/quant-os/alpha/cross-sectional` | Quant OS Alpha & OOD Panel (`?macro_regime=RISK_ON&di_threshold=2.5`) | `app/api/quant_os.py` | Vectorized `compute_cross_sectional_ranks` + `evaluate_universe_ood` (`di_score`, `is_ood`, `kelly_throttle`), capped <=25 leaders |
+| `GET/POST /api/v2/quant-os/memory/reflections` | Quant OS Reflective Memory Panel / Copilot | `app/api/quant_os.py` | Lists (`?sheet_id=`) or pins/records human & agent trading lessons into Reflective Memory |
+| `POST /api/v2/quant-os/replay/run` | Quant OS Parity Replay Panel / Copilot | `app/api/quant_os.py` | Runs `run_parity_replay` on `ticker` using `ticker_historical_bars` (or provided `bars`) |
+| `POST /api/backtest/replay` | Backtest Lab / Parity Replay clients | `app/api/backtest.py` | Event-driven parity replay backtest delegating to `app.services.replay_engine.run_parity_replay` |
+| `GET /api/v2/quant-os/execution/orders` | Quant OS Execution Panel (`?sheet_id=`) | `app/api/quant_os.py` | Lists recent tenant orders from Order State Machine (`order_sm`) |
+| `POST /api/v2/quant-os/execution/reconcile` | Quant OS Execution Panel / Copilot | `app/api/quant_os.py` | Triggers on-demand `order_sm.reconcile_venue` against active venue adapter |
+| `GET/POST /api/v2/quant-os/execution/adapter` | Quant OS Execution Panel / Copilot | `app/api/quant_os.py` | Inspects or switches `PAPER`/`CCXT`/`IBKR` adapter (`dry_run=True` enforced unless `confirm_live=True`) |
+| `POST /api/v2/quant-os/execution/opp-b-preview` | Quant OS Execution Panel / Copilot | `app/api/quant_os.py` | Runs `calculate_opportunity_b_orders` with inventory skew & order-book imbalance (OBI) |
+| `POST /api/v2/copilot/dispatch` | `AICopilotView.jsx` natural-language & structured dispatch | `app/api/quant_os.py` | Parses `action` or NL `query` and invokes canonical Quant OS handlers, returning `{status, action_executed, summary, data}` |
 
 ## Previously Identified Contract Drifts (`RESOLVED` on `feature/fix-api-contract-drifts`)
 
@@ -66,7 +87,7 @@ All 5 previously flagged 404 contract drifts between `titan-frontend` and `titan
 
 ## Embedded Frontend Mirror (`100% SYNCED PARITY`)
 
-`titan-quant-system/frontend/` is the embedded mirror built by backend CI (`.github/workflows/production_gate.yml:24-28`) and served statically from `frontend_dist/` at `/portal` (`app/main.py:78-80`). **100% byte-for-byte source parity** is maintained across `titan-frontend/src/` and `titan-quant-system/frontend/src/` (synced on `feature/v157-email-intel-and-icm-refresh`, including `useLearningSummary.js`, live `AICopilotView` metrics, Win/Loss Ratio KPIs in `PortfolioHoldingsView` & `ProCockpitView`, and the Learning Intelligence Panel in `SignalInceptionView`, with rebuilt `frontend_dist/`).
+`titan-quant-system/frontend/` is the embedded mirror built by backend CI (`.github/workflows/production_gate.yml:24-28`) and served statically from `frontend_dist/` at `/portal` (`app/main.py:78-80`). **100% byte-for-byte source parity** is maintained across `titan-frontend/src/` and `titan-quant-system/frontend/src/` (synced on `feature/v158-quant-os-copilot`).
 
 ## See
 

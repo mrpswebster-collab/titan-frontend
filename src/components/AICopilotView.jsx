@@ -30,7 +30,8 @@ import {
   ChevronDown,
   Clock
 } from 'lucide-react';
-import { useFleetPortfolio, useLearningSummary, useEmailIntel, useRadarScanner, useSentinelStatus } from '../hooks';
+import { useFleetPortfolio, useLearningSummary, useEmailIntel, useRadarScanner, useSentinelStatus, useCopilotDispatch } from '../hooks';
+import QuantOSControlDock from './copilot/QuantOSControlDock';
 
 const API_BASE = 'https://asx-quant-brain.onrender.com';
 
@@ -289,6 +290,99 @@ const DEFAULT_COMMANDS = [
         expectedOutput: 'Exit order queued with closing window timestamp and trailing ATR stop benchmark.'
       }
     ]
+  },
+  {
+    category: '⚡ Quant OS Controls (V158)',
+    items: [
+      {
+        id: 'cmd-qos-protections',
+        label: '🛡️ Inspect Protections & Active Entry Locks',
+        query: 'Show protections status and active ticker cooldown locks.',
+        badge: 'V158 Protections',
+        rule: 'V158 Rule 19 Entry Protections',
+        actionType: 'QUANT_OS_DISPATCH',
+        dispatchAction: 'protections_status',
+        description: 'Queries /api/v2/copilot/dispatch for per-tenant TickerCooldown, StoplossGuard, and LowProfitLock states.',
+        expectedOutput: 'Active entry locks, StoplossGuard pause status, and recent exit statistics.'
+      },
+      {
+        id: 'cmd-qos-hrp',
+        label: '⚖️ Run HRP Portfolio Sizing & Cluster Cap Preview',
+        query: 'Run HRP preview across active holdings and top radar.',
+        badge: 'V158 HRP',
+        rule: 'V158 Hierarchical Risk Parity',
+        actionType: 'QUANT_OS_DISPATCH',
+        dispatchAction: 'hrp_preview',
+        description: 'Computes Ledoit-Wolf shrinkage HRP vs MVO allocations and identifies high-correlation cluster pairs.',
+        expectedOutput: 'HRP target weights, diversification ratio, and high-correlation cluster warnings.'
+      },
+      {
+        id: 'cmd-qos-alpha',
+        label: '📊 Rank Cross-Sectional Alpha Leaders & OOD Guard',
+        query: 'Show cross-sectional alpha leaders and OOD dissimilarity index.',
+        badge: 'V158 Alpha/OOD',
+        rule: 'V158 Qlib Ranker + FreqAI DI',
+        actionType: 'QUANT_OS_DISPATCH',
+        dispatchAction: 'cross_sectional_leaders',
+        description: 'Runs vectorized cross-sectional percentile ranks (momentum, verified volume, CMF, sector RS) and OOD Dissimilarity Index.',
+        expectedOutput: 'Top ranked universe leaders (<=25) and OOD-flagged tickers.'
+      },
+      {
+        id: 'cmd-qos-reflection',
+        label: '📝 Pin Human Post-Mortem Reflection Lesson',
+        query: 'Add reflection: Avoid chasing unverified volume spikes during opening auction.',
+        badge: 'V158 Memory',
+        rule: 'V158 Reflective Memory (TradingAgents)',
+        actionType: 'QUANT_OS_DISPATCH',
+        dispatchAction: 'add_reflection',
+        description: 'Records a pinned post-mortem lesson into RAM Reflective Memory for immediate injection into Stage 2 Bull/Bear prompts.',
+        expectedOutput: 'Confirmed reflection record ID and pinned status.'
+      },
+      {
+        id: 'cmd-qos-replay',
+        label: '⏪ Run Live-Parity Replay & Deflated Sharpe on -____',
+        query: 'Parity replay -____',
+        badge: 'V158 Replay',
+        rule: 'V158 Event-Driven Parity Replay + DSR',
+        actionType: 'QUANT_OS_DISPATCH',
+        dispatchAction: 'replay',
+        description: 'Replays historical OHLCV bars for the target ticker through run_v4_synaptic and 5-Gate Anti-Churn with spread/impact slippage and DSR.',
+        expectedOutput: 'Net profit %, win rate, max drawdown, Sharpe, Deflated Sharpe Ratio (DSR), and Purged CV Sharpe.'
+      },
+      {
+        id: 'cmd-qos-reconcile',
+        label: '🔄 Reconcile Venue Order State Machine Now',
+        query: 'Reconcile venue orders now.',
+        badge: 'V158 Reconcile',
+        rule: 'V158 Order State Machine',
+        actionType: 'QUANT_OS_DISPATCH',
+        dispatchAction: 'reconcile_venue',
+        description: 'Triggers on-demand reconciliation between local OrderStateMachine ledger and active venue adapter.',
+        expectedOutput: 'Count of orders checked and repaired against venue state.'
+      },
+      {
+        id: 'cmd-qos-adapter',
+        label: '🔌 Switch Execution Adapter to PAPER (Dry-Run Safe)',
+        query: 'Set adapter PAPER',
+        badge: 'V158 Adapter',
+        rule: 'V158 Multi-Venue Execution Adapter',
+        actionType: 'QUANT_OS_DISPATCH',
+        dispatchAction: 'set_adapter',
+        description: 'Inspects or switches tenant execution adapter (PAPER / CCXT / IBKR) with mandatory dry_run safety guard.',
+        expectedOutput: 'Updated adapter configuration and live-armed safety status.'
+      },
+      {
+        id: 'cmd-qos-opp-b',
+        label: '📐 Quant OS Overview & Opp-B Inventory Skew Status',
+        query: 'Quant OS overview and Opp-B inventory skew status.',
+        badge: 'V158 Overview',
+        rule: 'V158 Unified Quant OS Control Plane',
+        actionType: 'QUANT_OS_DISPATCH',
+        dispatchAction: 'overview',
+        description: 'Fetches consolidated Quant OS overview including memory RSS, protections, OOD count, adapter state, and Opp-B readiness.',
+        expectedOutput: 'Consolidated Quant OS live telemetry card.'
+      }
+    ]
   }
 ];
 
@@ -307,6 +401,9 @@ export default function AICopilotView({
   const [selectedTickerOverride, setSelectedTickerOverride] = useState('');
   const [breakerHalted, setBreakerHalted] = useState(false);
   const [selectedModel, setSelectedModel] = useState('gemini-2.5-flash');
+  const [showQuantOSDock, setShowQuantOSDock] = useState(true);
+  const activeSheetId = userSession?.sheetId || userSession?.sheet_id || 'GLOBAL';
+  const copilotDispatch = useCopilotDispatch({ token: userSession?.idToken });
 
   // Help Modal & Typing Assistance State
   const [isHelpModalOpen, setIsHelpModalOpen] = useState(false);
@@ -1148,6 +1245,56 @@ export default function AICopilotView({
     }
   };
 
+  // Detect V158 Quant OS Control Plane commands for live backend dispatch
+  const detectQuantOSDispatch = (rawQuery, cmdId = '') => {
+    const q = String(rawQuery || '').trim();
+    const ql = q.toLowerCase();
+    const matchedCmd = allPrompts.find((p) => p.id === cmdId && p.actionType === 'QUANT_OS_DISPATCH');
+    if (matchedCmd) {
+      return { matched: true, action: matchedCmd.dispatchAction || undefined };
+    }
+    const isQuantOS =
+      /\b(?:un)?lock\s+[a-z0-9:._-]{1,20}\b/i.test(ql) ||
+      ql.includes('protections') ||
+      ql.includes('cooldown') ||
+      ql.includes('stoploss guard') ||
+      /\bhrp\b/.test(ql) ||
+      ql.includes('cluster cap') ||
+      ql.includes('cross-sectional') ||
+      ql.includes('cross sectional') ||
+      ql.includes('dissimilarity') ||
+      /\bood\b/.test(ql) ||
+      ql.includes('add reflection') ||
+      ql.includes('pin lesson') ||
+      ql.includes('record reflection') ||
+      ql.includes('reflections') ||
+      ql.includes('parity replay') ||
+      /\breplay\s+[a-z0-9:._-]{1,20}\b/i.test(ql) ||
+      ql.includes('reconcile venue') ||
+      ql.includes('reconcile orders') ||
+      /\b(?:set|switch)\s+adapter\b/i.test(ql) ||
+      ql.includes('quant os');
+    return { matched: isQuantOS, action: undefined };
+  };
+
+  const buildDispatchMetrics = (data) => {
+    if (!data || typeof data !== 'object') return null;
+    const items = [];
+    if (data.memory_mb !== undefined) items.push({ label: 'Memory RSS', value: `${Number(data.memory_mb).toFixed(1)} MB` });
+    if (data.portfolio_mode) items.push({ label: 'Portfolio Mode', value: String(data.portfolio_mode).toUpperCase() });
+    if (data.active_lock_count !== undefined) items.push({ label: 'Active Locks', value: String(data.active_lock_count) });
+    if (data.ood_count !== undefined) items.push({ label: 'OOD Flagged', value: String(data.ood_count) });
+    if (data.universe_size !== undefined) items.push({ label: 'Universe Ranked', value: String(data.universe_size) });
+    if (data.net_profit_pct !== undefined) items.push({ label: 'Net Profit %', value: `${Number(data.net_profit_pct).toFixed(2)}%` });
+    if (data.deflated_sharpe_ratio !== undefined) items.push({ label: 'Deflated Sharpe (DSR)', value: Number(data.deflated_sharpe_ratio).toFixed(3) });
+    if (data.purged_cv_sharpe !== undefined) items.push({ label: 'Purged CV Sharpe', value: Number(data.purged_cv_sharpe).toFixed(3) });
+    if (data.checked !== undefined) items.push({ label: 'Orders Checked', value: String(data.checked) });
+    if (data.repaired !== undefined) items.push({ label: 'Orders Repaired', value: String(data.repaired) });
+    if (data.config?.adapter_name) items.push({ label: 'Adapter', value: `${data.config.adapter_name} (dry_run=${String(data.config.dry_run)})` });
+    if (data.ticker && data.lesson_text) items.push({ label: 'Pinned Lesson', value: `${data.ticker || 'GLOBAL'}: ${data.lesson_text.slice(0, 60)}` });
+    return items.length > 0 ? items.slice(0, 6) : null;
+  };
+
   // Submit manual chat message or execute directive
   const executeQuery = (queryText) => {
     const query = (queryText !== undefined ? queryText : inputQuery).trim();
@@ -1167,6 +1314,7 @@ export default function AICopilotView({
       return;
     }
 
+    const currentCmdId = selectedCommand;
     const userMsg = {
       id: String(Date.now()),
       sender: 'user',
@@ -1179,7 +1327,7 @@ export default function AICopilotView({
     setSelectedCommand('');
     setIsProcessing(true);
 
-    setTimeout(() => {
+    const runLocalFallback = () => {
       setIsProcessing(false);
       const lower = String(query || '').toLowerCase();
 
@@ -1442,7 +1590,40 @@ export default function AICopilotView({
           content: `Query analyzed against active tenant state: "${query}". Tip: enter a ticker symbol (e.g. PLS) or select a directive from the dropdown to inspect live radar, portfolio health, learning evidence, or V157.13 Email Intel.`,
         }]);
       }
-    }, 150);
+    };
+
+    const qosMatch = detectQuantOSDispatch(query, currentCmdId);
+    if (qosMatch.matched) {
+      copilotDispatch
+        .mutateAsync({
+          query,
+          action: qosMatch.action,
+          sheet_id: activeSheetId,
+        })
+        .then((res) => {
+          setIsProcessing(false);
+          const metrics = buildDispatchMetrics(res?.data);
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: String(Date.now() + 1),
+              sender: 'copilot',
+              timestamp: new Date().toLocaleTimeString(),
+              title: `Quant OS Dispatch: ${String(res?.action_executed || qosMatch.action || 'overview').toUpperCase()}`,
+              badge: res?.status === 'ok' ? 'V158 Live Dispatch' : String(res?.status || 'V158'),
+              content: res?.summary || `Executed ${res?.action_executed || 'Quant OS action'} on ${activeSheetId}.`,
+              ...(metrics ? { metrics } : {}),
+            },
+          ]);
+        })
+        .catch(() => {
+          // Graceful fallback to local handler when backend is offline or unreachable
+          runLocalFallback();
+        });
+      return;
+    }
+
+    setTimeout(runLocalFallback, 150);
   };
 
   const handleQuerySubmit = (e) => {
@@ -1546,6 +1727,24 @@ export default function AICopilotView({
 
         <div className="flex items-center gap-2">
           <button
+            type="button"
+            onClick={() => setShowQuantOSDock((v) => !v)}
+            aria-expanded={showQuantOSDock}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border ${
+              showQuantOSDock
+                ? isLight
+                  ? 'bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100'
+                  : 'bg-emerald-950/60 border-emerald-700 text-emerald-300 hover:bg-emerald-900/60'
+                : isLight
+                  ? 'bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200'
+                  : 'bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800'
+            }`}
+            title="Toggle V158 Quant OS Control Plane dock"
+          >
+            <Cpu className="w-3.5 h-3.5 text-emerald-400" />
+            <span>{showQuantOSDock ? 'Hide Quant OS Controls' : 'Show Quant OS Controls'}</span>
+          </button>
+          <button
             onClick={handleResetBreakers}
             className="px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30"
             title="Reset TRADING_HALTED across Document and Script properties"
@@ -1555,6 +1754,15 @@ export default function AICopilotView({
           </button>
         </div>
       </div>
+
+      {/* V158 Interactive Quant OS Control Plane */}
+      {showQuantOSDock && (
+        <QuantOSControlDock
+          sheetId={activeSheetId}
+          token={userSession?.idToken}
+          isLight={isLight}
+        />
+      )}
 
       {/* Main Copilot Two-Column Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">

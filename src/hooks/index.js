@@ -21,4 +21,6 @@ export {
   useUpdateAdapterConfig,
   useOppBPreview,
   useCopilotDispatch,
+  useCryptoQuotes,
+  usePlaceCryptoPaperOrder,
 } from './useQuantOS';

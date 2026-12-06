@@ -381,6 +381,26 @@ const DEFAULT_COMMANDS = [
         dispatchAction: 'overview',
         description: 'Fetches consolidated Quant OS overview including memory RSS, protections, OOD count, adapter state, and Opp-B readiness.',
         expectedOutput: 'Consolidated Quant OS live telemetry card.'
+      },
+      {
+        id: 'cmd-qos-crypto-quotes',
+        label: '₿ Scan 24/7 Live Crypto Quotes & Funding Rates',
+        query: 'crypto quotes',
+        badge: 'V158 Crypto 24/7',
+        rule: 'V158 24/7 Crypto Watchlist & Funding Gate',
+        actionType: 'QUANT_OS_DISPATCH',
+        description: 'Fetches live 24/7 multi-venue crypto spot prices, 24h changes, 8h perpetual funding gate status, and L2 OBI across BTC/ETH/SOL/XRP/DOGE/ADA.',
+        expectedOutput: 'Live crypto quotes table with funding gate verdicts and venue attribution.'
+      },
+      {
+        id: 'cmd-qos-crypto-paper-buy',
+        label: '₿ Paper Buy $500 BTC/USDT (Dry-Run)',
+        query: 'paper buy BTC/USDT 500',
+        badge: 'Paper Dry-Run',
+        rule: 'V158 Paper-Only Crypto Execution',
+        actionType: 'QUANT_OS_DISPATCH',
+        description: 'Submits a simulated $500 USD dry-run paper buy order for BTC/USDT through the OrderStateMachine with 8h Funding Gate and Rule 19 Entry Protection checks.',
+        expectedOutput: 'Simulated order state (FILLED / ACCEPTED / BLOCKED) with funding gate and protection telemetry.'
       }
     ]
   }
@@ -1273,6 +1293,9 @@ export default function AICopilotView({
       ql.includes('reconcile venue') ||
       ql.includes('reconcile orders') ||
       /\b(?:set|switch)\s+adapter\b/i.test(ql) ||
+      ql.includes('crypto quotes') ||
+      ql.includes('crypto funding') ||
+      /\bpaper\s+(?:buy|sell)\b/i.test(ql) ||
       ql.includes('quant os');
     return { matched: isQuantOS, action: undefined };
   };

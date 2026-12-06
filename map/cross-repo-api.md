@@ -71,6 +71,8 @@ All V158 endpoints enforce Bearer JWT / `x-token` authentication, Rule 19 per-te
 | `POST /api/v2/quant-os/execution/reconcile` | Quant OS Execution Panel / Copilot | `app/api/quant_os.py` | Triggers on-demand `order_sm.reconcile_venue` against active venue adapter |
 | `GET/POST /api/v2/quant-os/execution/adapter` | Quant OS Execution Panel / Copilot | `app/api/quant_os.py` | Inspects or switches `PAPER`/`CCXT`/`IBKR` adapter (`dry_run=True` enforced unless `confirm_live=True`) |
 | `POST /api/v2/quant-os/execution/opp-b-preview` | Quant OS Execution Panel / Copilot | `app/api/quant_os.py` | Runs `calculate_opportunity_b_orders` with inventory skew & order-book imbalance (OBI) |
+| `GET /api/v2/quant-os/crypto/quotes` | `src/hooks/useQuantOS.js` (`useCryptoQuotes`), `ExecutionAndAdapterPanel.jsx` (`?symbols=BTC/USDT,...`) | `app/api/quant_os.py` | Live 24/7 crypto spot quotes, 24h %, 8h perpetual funding rate & `funding_gate`, L2 OBI, and spread bps (Zero-Fake-Data) |
+| `POST /api/v2/quant-os/crypto/paper-order` | `src/hooks/useQuantOS.js` (`usePlaceCryptoPaperOrder`), `ExecutionAndAdapterPanel.jsx` | `app/api/quant_os.py` | Dry-run / paper-only crypto order ticket (`{symbol, side, notional_usd, limit_price, sheet_id, exchange_id}`) enforced by Funding Gate & Rule 19 protections |
 | `POST /api/v2/copilot/dispatch` | `AICopilotView.jsx` natural-language & structured dispatch | `app/api/quant_os.py` | Parses `action` or NL `query` and invokes canonical Quant OS handlers, returning `{status, action_executed, summary, data}` |
 
 ## Previously Identified Contract Drifts (`RESOLVED` on `feature/fix-api-contract-drifts`)

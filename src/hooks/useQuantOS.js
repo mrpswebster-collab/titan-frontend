@@ -233,3 +233,43 @@ export function useCopilotDispatch(options = {}) {
     },
   });
 }
+
+export function useCryptoQuotes(
+  symbols = 'BTC/USDT,ETH/USDT,SOL/USDT,XRP/USDT,DOGE/USDT,ADA/USDT',
+  options = {}
+) {
+  const cleanSymbols = String(
+    symbols || 'BTC/USDT,ETH/USDT,SOL/USDT,XRP/USDT,DOGE/USDT,ADA/USDT'
+  ).trim();
+  const { token, enabled = true } = options;
+
+  return useQuery({
+    queryKey: ['quant-os', 'crypto', 'quotes', cleanSymbols],
+    queryFn: () =>
+      apiClient.get('/api/v2/quant-os/crypto/quotes', {
+        params: { symbols: cleanSymbols },
+        token,
+      }),
+    enabled,
+    staleTime: 30000,
+    retry: 1,
+  });
+}
+
+export function usePlaceCryptoPaperOrder(options = {}) {
+  const queryClient = useQueryClient();
+  const { token } = options;
+
+  return useMutation({
+    mutationFn: (payload) =>
+      apiClient.post('/api/v2/quant-os/crypto/paper-order', payload, { token }),
+    onSuccess: (_data, variables) => {
+      const sid = String(variables?.sheet_id || 'GLOBAL').trim() || 'GLOBAL';
+      queryClient.invalidateQueries({ queryKey: ['quant-os-orders'] });
+      queryClient.invalidateQueries({ queryKey: ['quant-os-overview'] });
+      queryClient.invalidateQueries({ queryKey: ['quant-os', 'execution', 'orders'] });
+      queryClient.invalidateQueries({ queryKey: ['quant-os', 'overview', sid] });
+    },
+  });
+}
+

@@ -6,6 +6,7 @@ import { apiClient } from '../../src/lib/apiClient';
 import QuantOSControlDock from '../../src/components/copilot/QuantOSControlDock';
 import ProtectionsControlPanel from '../../src/components/copilot/ProtectionsControlPanel';
 import DebateAndMemoryPanel from '../../src/components/copilot/DebateAndMemoryPanel';
+import ExecutionAndAdapterPanel from '../../src/components/copilot/ExecutionAndAdapterPanel';
 import AICopilotView from '../../src/components/AICopilotView';
 
 vi.mock('../../src/lib/apiClient', () => ({
@@ -120,6 +121,37 @@ describe('V158 Quant OS Control Plane & Copilot Dispatch', () => {
           config: { adapter_name: 'PAPER', exchange_id: 'binance', dry_run: true },
         });
       }
+      if (path.includes('/api/v2/quant-os/crypto/quotes')) {
+        return Promise.resolve({
+          status: 'ok',
+          count: 2,
+          timestamp_utc: '2026-12-06T19:15:00Z',
+          quotes: [
+            {
+              symbol: 'BTC/USDT',
+              price: 96450.25,
+              change_24h_pct: 2.84,
+              volume_24h: 1850000000,
+              vendor: 'binance',
+              funding_rate_8h: 0.0001,
+              funding_gate: { allowed: true, reason: 'Funding nominal' },
+              obi: 0.24,
+              spread_bps: 1.2,
+            },
+            {
+              symbol: 'ETH/USDT',
+              price: 3420.5,
+              change_24h_pct: -1.15,
+              volume_24h: 920000000,
+              vendor: 'kraken',
+              funding_rate_8h: 0.0012,
+              funding_gate: { allowed: false, reason: 'Overheated 8h perp funding' },
+              obi: -0.18,
+              spread_bps: 2.1,
+            },
+          ],
+        });
+      }
       if (path.includes('/api/v2/portfolio/fleet')) {
         return Promise.resolve({
           workbooks: [{ id: 'ALL', name: 'Consolidated ASX', equity: 60000, cash: 25000, openPositions: 2, wins: 3, losses: 1 }],
@@ -151,6 +183,22 @@ describe('V158 Quant OS Control Plane & Copilot Dispatch', () => {
         return Promise.resolve({
           status: 'ok',
           reflection: { id: 'ref-new', ...body },
+        });
+      }
+      if (path.includes('/api/v2/quant-os/crypto/paper-order')) {
+        return Promise.resolve({
+          status: 'ok',
+          order: {
+            client_order_id: 'paper-btc-001',
+            ticker: body?.symbol || 'BTC/USDT',
+            side: body?.side || 'BUY',
+            state: 'FILLED',
+            filled_qty: 0.005184,
+            qty: 0.005184,
+          },
+          funding_gate: { allowed: true, reason: 'Funding nominal' },
+          protection: { allowed: true, reason: 'Clear' },
+          message: `Paper ${body?.side || 'BUY'} $${body?.notional_usd || 500} ${body?.symbol || 'BTC/USDT'} filled in dry-run mode.`,
         });
       }
       if (path.includes('/api/v2/copilot/dispatch')) {
@@ -291,4 +339,43 @@ describe('V158 Quant OS Control Plane & Copilot Dispatch', () => {
     expect(await screen.findByText(/Quant OS Dispatch: LOCK_TICKER/i)).toBeInTheDocument();
     expect(screen.getByText(/Locked BHP for 5 day\(s\) on GLOBAL/i)).toBeInTheDocument();
   });
+
+  it('5. ExecutionAndAdapterPanel displays live 24/7 crypto quotes and submits a Paper Buy order', async () => {
+    renderWithQuery(<ExecutionAndAdapterPanel sheetId="GLOBAL" token="jwt-test" isLight={false} />);
+
+    // Live 24/7 Crypto Watchlist renders quotes, funding gate badges, and PAPER safety pill
+    expect(screen.getByText(/24\/7 Crypto Paper Trading Desk/i)).toBeInTheDocument();
+    expect(screen.getByText(/PAPER \/ DRY-RUN ONLY/i)).toBeInTheDocument();
+    expect(await screen.findByText('BTC/USDT')).toBeInTheDocument();
+    expect(screen.getByText('ETH/USDT')).toBeInTheDocument();
+    expect(screen.getByText('PASS')).toBeInTheDocument();
+    expect(screen.getByText('BLOCKED')).toBeInTheDocument();
+
+    // Selecting BTC/USDT populates the ticket symbol and live spot limit price
+    fireEvent.click(screen.getByRole('button', { name: /Select BTC\/USDT/i }));
+    expect(screen.getByLabelText(/Crypto Paper Symbol/i)).toHaveValue('BTC/USDT');
+    expect(screen.getByLabelText(/Crypto Paper Limit Price/i)).toHaveValue(96450.25);
+
+    // Submit $500 Paper Buy order
+    fireEvent.click(screen.getByRole('button', { name: /Submit Paper Order/i }));
+
+    await waitFor(() => {
+      expect(apiClient.post).toHaveBeenCalledWith(
+        '/api/v2/quant-os/crypto/paper-order',
+        expect.objectContaining({
+          symbol: 'BTC/USDT',
+          side: 'BUY',
+          notional_usd: 500,
+          limit_price: 96450.25,
+          sheet_id: 'GLOBAL',
+          exchange_id: 'binance',
+        }),
+        expect.any(Object)
+      );
+    });
+
+    expect(await screen.findByText(/Order State:\s*FILLED/i)).toBeInTheDocument();
+    expect(screen.getByText(/Paper BUY \$500 BTC\/USDT filled in dry-run mode/i)).toBeInTheDocument();
+  });
 });
+

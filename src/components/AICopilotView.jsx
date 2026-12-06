@@ -30,7 +30,7 @@ import {
   ChevronDown,
   Clock
 } from 'lucide-react';
-import { useFleetPortfolio, useLearningSummary, useEmailIntel } from '../hooks';
+import { useFleetPortfolio, useLearningSummary, useEmailIntel, useRadarScanner, useSentinelStatus } from '../hooks';
 
 const API_BASE = 'https://asx-quant-brain.onrender.com';
 
@@ -65,8 +65,18 @@ const DEFAULT_COMMANDS = [
         badge: 'Explainability',
         rule: 'Rule 53 & Rule 71 Sentinel Telemetry',
         actionType: 'SENTINEL_STREAM',
-        description: 'Displays the live autonomous decision stream explaining why the Sentinel is holding, monitoring, or staging trades across your active workbooks.',
+        description: 'Displays the live autonomous decision stream from /api/v2/sentinel/status explaining why the Sentinel is holding, monitoring, or staging trades across your active workbooks.',
         expectedOutput: 'Real-time gate checks, volume verification status, and active watchlist hold/buy rationales.'
+      },
+      {
+        id: 'cmd-audit-ticker',
+        label: '🔍 Forensic Quant Audit on -____',
+        query: 'Analyze -____ against Rule 53 Kinematics and Two-Stage Pipeline.',
+        badge: 'Ticker Audit',
+        rule: 'Rule 53 Asset Deep-Dive',
+        actionType: 'TICKER_AUDIT',
+        description: 'Runs a direct forensic quant inspection on any ticker you type in place of -____ using live radar and fleet telemetry: price, Quant Score, Conviction, RSI, Verified Vol Mult, and MACD.',
+        expectedOutput: 'Live forensic card with spot price, Quant Score, verified volume status, adaptive chase collar, and active holding context.'
       },
       {
         id: 'cmd-best-ticker',
@@ -75,8 +85,8 @@ const DEFAULT_COMMANDS = [
         badge: 'Top Pick',
         rule: 'Rule 53 Kinematic Coiled Spring',
         actionType: 'FORENSIC_SCREENING',
-        description: 'Scans the entire connected market universe against the 5-Pillar Kinematic Matrix (NR7 contraction, CMF accumulation, expanding RSI velocity, and positive 3-bar MACD slope). Ranks candidates and outputs the #1 highest edge candidate with exact entry limits and Half-Kelly sizing.',
-        expectedOutput: 'Top-ranked ticker (e.g. ASX:PLS), conviction tier ([C:10] GREEN LIGHT), quantitative score, 2% entry chase cap, and parcel allocation.'
+        description: 'Scans live radar candidates against the 5-Pillar Kinematic Matrix (NR7 contraction, CMF accumulation, expanding RSI velocity, and positive 3-bar MACD slope). Ranks live candidates by Quant Score and verified volume.',
+        expectedOutput: 'Top-ranked live radar candidates with conviction tier, quantitative score, RSI, verified volume multiple, and adaptive ATR chase cap.'
       },
       {
         id: 'cmd-sniper',
@@ -85,8 +95,8 @@ const DEFAULT_COMMANDS = [
         badge: 'Rule 53',
         rule: 'Rule 53 / Rule 30 Multi-Target Audit',
         actionType: 'FORENSIC_AUDIT',
-        description: 'Performs a deep forensic inspection across all current [C:8], [C:9], and [C:10] coiled spring candidates. Verifies that both Stage 1 mathematical screening and Stage 2 catalyst fact-checking have granted approval.',
-        expectedOutput: 'Target breakdown table with ticker, company name, live price, conviction status, quantitative score, RSI, and Stage 1/2 signal approval.'
+        description: 'Performs a live forensic inspection across current [C:8], [C:9], and [C:10] coiled spring candidates returned by /api/v2/scanner/radar.',
+        expectedOutput: 'Live target breakdown table with ticker, company name, live price, conviction status, quantitative score, RSI, and verified volume.'
       },
       {
         id: 'cmd-pipeline',
@@ -96,7 +106,7 @@ const DEFAULT_COMMANDS = [
         rule: 'Rule 30 Anti-Hallucination Isolation',
         actionType: 'PIPELINE_INSPECTION',
         description: 'Audits the physical separation barrier between mathematical tape processing (Trader Agent) and fundamental news verification (Risk Officer) to ensure zero synthetic hallucinations or emotional bias.',
-        expectedOutput: 'Detailed telemetry for Stage 1 (tape mathematics, NR7, MACD histogram) and Stage 2 (spot price verification, 5-year edge >$10k backtest).'
+        expectedOutput: 'Detailed architecture verification for Stage 1 (tape mathematics, NR7, MACD histogram) and Stage 2 (catalyst verification & 5-year edge test).'
       },
       {
         id: 'cmd-opp-b',
@@ -105,8 +115,8 @@ const DEFAULT_COMMANDS = [
         badge: 'Opp B',
         rule: 'Rule 53 Opportunity B Microcap Spread',
         actionType: 'SPREAD_SCAN',
-        description: 'Scans for low-priced microcaps ($1.00 AUD ceiling) trading inside horizontal Donchian corridors with at least 4 oscillation cycles. Identifies passive limit-on-bid and automated ask-harvest spread capture setups.',
-        expectedOutput: 'Qualified Opportunity B microcaps with channel floor (Bid limit), channel ceiling (Ask target), Donchian width, and spread yield %.'
+        description: 'Scans live radar Opportunity B microcaps ($1.00 AUD ceiling) trading inside horizontal Donchian corridors with at least 4 oscillation cycles. Identifies passive limit-on-bid and automated ask-harvest spread capture setups.',
+        expectedOutput: 'Live qualified Opportunity B microcaps with channel floor (Bid limit), channel ceiling (Ask target), and spread metrics.'
       },
       {
         id: 'cmd-kinematics',
@@ -115,8 +125,8 @@ const DEFAULT_COMMANDS = [
         badge: 'Kinematics',
         rule: 'Pillar 3 Kinematic Vector Engine',
         actionType: 'MOMENTUM_AUDIT',
-        description: 'Inspects momentum derivative vectors across all active candidates: calculates 3-bar MACD histogram slope, RSI velocity, and 20-day EMA stretch angles (< +8% distance limit) to prevent buying extended tops.',
-        expectedOutput: 'Vector telemetry dashboard showing MACD 3-bar slope, RSI velocity, EMA20 angle, and safe stretch distance percentages.'
+        description: 'Inspects momentum derivative vectors across live radar candidates: 3-bar MACD histogram slope, RSI velocity, and 20-day EMA stretch angles (<= +8% standard, +8% to +15% Power-Thrust) to prevent buying extended tops.',
+        expectedOutput: 'Live vector summary across top radar candidates showing RSI, MACD, verified volume multiple, and stretch guardrails.'
       }
     ]
   },
@@ -185,7 +195,7 @@ const DEFAULT_COMMANDS = [
         badge: 'Rule 71',
         rule: 'Rule 71 Verified Volume Mandate',
         actionType: 'DATA_INTEGRITY',
-        description: 'Ensures zero fake/synthetic volumes: missing or proxy volume (<= 10 shares) is explicitly tagged as "Vol: N/A" (UNVERIFIED) rather than fake 1.0x, and ignition buy signals require verified vol_mult >= 1.5x.',
+        description: 'Ensures zero fake/synthetic volumes: missing or proxy volume (<= 10 shares) is explicitly tagged as "Vol: N/A" (UNVERIFIED) rather than fake 1.0x, and ignition buy signals require verified volume confirmation.',
         expectedOutput: 'Volume verification status, proxy filter rules, breakout ignition thresholds, and data integrity compliance score.'
       },
       {
@@ -196,7 +206,7 @@ const DEFAULT_COMMANDS = [
         rule: 'Rule 21 / Rule 73 Golden-Source Engine',
         actionType: 'RECONCILIATION_AUDIT',
         description: 'Audits price series integrity for single-day glitch spikes, isolates transient data errors, back-adjusts stock splits/consolidations, and reconciles against Yahoo Finance EOD historical data.',
-        expectedOutput: 'Reconciliation pass count, glitch filter activity, split seam adjustments, and data corruption status (0 corruptions).'
+        expectedOutput: 'Reconciliation pass count, glitch filter activity, split seam adjustments, and data corruption status.'
       },
       {
         id: 'cmd-memory',
@@ -205,8 +215,8 @@ const DEFAULT_COMMANDS = [
         badge: 'Rule 26/76',
         rule: 'Rule 26 / Rule 76 Sovereign Cloud Memory',
         actionType: 'INFRASTRUCTURE_AUDIT',
-        description: 'Audits Render container RAM usage to ensure memory stays well below 320 MB RSS with >37% safety headroom inside the 512 MB cgroups boundary, preventing container OOM kills.',
-        expectedOutput: 'Process RSS memory usage, safety headroom in MB and %, memory circuit breaker status, and database connection pool metrics.'
+        description: 'Audits Render container RAM governance to ensure memory stays well below 350 MB RSS warning threshold inside the 512 MB cgroups boundary, preventing container OOM kills.',
+        expectedOutput: 'Memory circuit breaker thresholds (350 MB / 420 MB), container limit (512 MB), and database connection pool metrics.'
       }
     ]
   },
@@ -231,7 +241,7 @@ const DEFAULT_COMMANDS = [
         rule: 'SRE Watchdog Invariant',
         actionType: 'SRE_LOG_FETCH',
         description: 'Retrieves recorded system incidents, uncaught exception stack traces, HTTP endpoint response health, and cgroups lifecycle logs from the watchdog service.',
-        expectedOutput: 'Incident log summary, open vs remediated incident counts, FastMCP SSE connection state, and uptime percentage.'
+        expectedOutput: 'Incident log summary, live Sentinel daemon state, and FastMCP SSE connection health.'
       },
       {
         id: 'cmd-slippage',
@@ -249,33 +259,33 @@ const DEFAULT_COMMANDS = [
     category: '🚀 Trade Directives & Staging',
     items: [
       {
-        id: 'cmd-stage-buy-pls',
-        label: '🟢 Stage Marketable Limit BUY on ASX:PLS (Top Coiled Spring)',
-        query: 'Stage buy ASX:PLS with Rule 24 2% slippage cap and Half-Kelly sizing.',
+        id: 'cmd-stage-buy',
+        label: '🟢 Stage Marketable Limit BUY on -____',
+        query: 'Stage buy -____ with Rule 24 adaptive slippage cap and Half-Kelly sizing.',
         badge: 'Stage BUY',
         rule: 'Rule 23 Limit Order Staging',
         actionType: 'ORDER_STAGING',
-        description: 'Queues a pre-trade marketable limit buy order for Pilbara Minerals (ASX:PLS) into the Trade Runway with strict 2% chase cap and Quarter/Half-Kelly parcel sizing.',
-        expectedOutput: 'Pre-trade limit order staged with entry price collar, share count, parcel dollar total, and 1-click execution button.'
+        description: 'Queues a pre-trade marketable limit buy order for the ticker you enter in place of -____ into the Trade Runway with Rule 23/74 Adaptive ATR chase cap and Fractional Kelly parcel sizing.',
+        expectedOutput: 'Pre-trade limit order staged with adaptive entry price collar, share count, parcel dollar total, and confirmation status.'
       },
       {
-        id: 'cmd-stage-mon-wa1',
-        label: '🟡 Stage AI MON (Watchlist Monitor) on ASX:WA1',
-        query: 'Stage mon ASX:WA1: set state to AI MON and track coiling spring breakout.',
+        id: 'cmd-stage-mon',
+        label: '🟡 Stage AI MON (Watchlist Monitor) on -____',
+        query: 'Stage mon -____: set state to AI MON and track coiling spring breakout.',
         badge: 'Stage MON',
         rule: 'Rule 11 State Register Override',
         actionType: 'MONITOR_STAGE',
-        description: 'Places WA1 Resources (ASX:WA1) into active AI MON state in Col 16 Manual_Override to monitor tightening volatility without risking capital yet.',
+        description: 'Places the ticker you enter in place of -____ into active AI MON state in Col 16 Manual_Override to monitor tightening volatility without risking capital yet.',
         expectedOutput: 'Col 16 state set to AI MON and confirmed in FastMCP bridge.'
       },
       {
-        id: 'cmd-stage-exit-jns',
-        label: '🔴 Stage Orderly Exit on ASX:JNS (Enforce Closing Window)',
-        query: 'Stage sell ASX:JNS: evaluate closing-window ATR floor and stage orderly exit.',
+        id: 'cmd-stage-exit',
+        label: '🔴 Stage Orderly Exit on -____ (Enforce Closing Window)',
+        query: 'Stage sell -____: evaluate closing-window ATR floor and stage orderly exit.',
         badge: 'Stage SELL',
         rule: 'Rule 20 / Rule 70 Orderly Exit',
         actionType: 'EXIT_STAGE',
-        description: 'Evaluates closing-basis exit parameters for JNS and stages a closing-basis exit order to be executed during the 15:40–16:10 AEDT rebalance window.',
+        description: 'Evaluates closing-basis exit parameters for the ticker you enter in place of -____ and stages a closing-basis exit order for the 15:40–16:10 AEDT rebalance window.',
         expectedOutput: 'Exit order queued with closing window timestamp and trailing ATR stop benchmark.'
       }
     ]
@@ -294,7 +304,7 @@ export default function AICopilotView({
   const [inputQuery, setInputQuery] = useState('');
   const [selectedCommand, setSelectedCommand] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
-  const [selectedTickerOverride, setSelectedTickerOverride] = useState('ASX:BHP');
+  const [selectedTickerOverride, setSelectedTickerOverride] = useState('');
   const [breakerHalted, setBreakerHalted] = useState(false);
   const [selectedModel, setSelectedModel] = useState('gemini-2.5-flash');
 
@@ -309,6 +319,156 @@ export default function AICopilotView({
 
   const inputRef = useRef(null);
   const suggestionsBoxRef = useRef(null);
+
+  // Focus input and select the "-____" placeholder so the human can immediately type a ticker
+  const applyQueryWithPlaceholderFocus = (queryStr, cmdId = '') => {
+    const nextQuery = String(queryStr || '');
+    setInputQuery(nextQuery);
+    setSelectedCommand(cmdId);
+    if (cmdId) setInspectedPromptId(cmdId);
+    setShowTypingAssistance(false);
+
+    const placeholderToken = '-____';
+    const idx = nextQuery.indexOf(placeholderToken);
+    if (idx >= 0) {
+      setTimeout(() => {
+        if (inputRef.current) {
+          inputRef.current.focus();
+          if (typeof inputRef.current.setSelectionRange === 'function') {
+            inputRef.current.setSelectionRange(idx, idx + placeholderToken.length);
+          }
+        }
+      }, 0);
+    }
+  };
+
+  // Live Fleet Portfolio & Empirical Learning Telemetry (Zero-Fake-Data Law: Rule 27/78)
+  const {
+    data: fleetData,
+    workbooks: fleetWorkbooks,
+    holdings: fleetHoldings,
+    isLoading: fleetLoading
+  } = useFleetPortfolio(userSession?.idToken);
+
+  const {
+    data: learningSummary,
+    inception: learningInception,
+    calibrator: learningCalibrator,
+    fleetClosed: learningFleetClosed,
+    lessons: learningLessons,
+    isLoading: learningLoading
+  } = useLearningSummary(userSession?.idToken);
+
+  // ADDITIVE LAYER START — V157.13 Autonomous Email Intelligence Hook (RAM-only, Zero-Fake-Data)
+  const {
+    events: emailIntelEvents,
+    finalReports: emailIntelReports,
+    eventsCount: emailIntelEventsCount,
+    finalReportsCount: emailIntelReportsCount,
+    isLive: emailIntelIsLive,
+    isFetching: emailIntelFetching,
+    refetch: refetchEmailIntel
+  } = useEmailIntel(userSession?.idToken, 20);
+  // ADDITIVE LAYER END
+
+  // Live Radar Scanner & Autonomous Sentinel Status (Zero-Fake-Data Law: Rule 27/78)
+  const {
+    tiers: radarTiers,
+    isLoading: radarLoading
+  } = useRadarScanner(activeExchange);
+
+  const {
+    status: sentinelDaemonStatus,
+    events: sentinelLiveEvents,
+    isLoading: sentinelLoading
+  } = useSentinelStatus();
+
+  const liveRadarItems = useMemo(() => {
+    if (!radarTiers || typeof radarTiers !== 'object') return [];
+    const seen = new Set();
+    const merged = [];
+    const order = ['POI_SNIPER', 'TIER_1', 'TIER_2', 'TIER_3', 'OPPORTUNITY_B'];
+    order.forEach((tierKey) => {
+      const list = Array.isArray(radarTiers[tierKey]) ? radarTiers[tierKey] : [];
+      list.forEach((item) => {
+        const sym = String(item?.ticker || '').trim().toUpperCase();
+        if (!sym || seen.has(sym)) return;
+        seen.add(sym);
+        merged.push({ ...item, ticker: sym, tier: tierKey });
+      });
+    });
+    return merged.sort((a, b) => Number(b.quant_score ?? 0) - Number(a.quant_score ?? 0));
+  }, [radarTiers]);
+
+  const liveOppBItems = useMemo(() => {
+    return Array.isArray(radarTiers?.OPPORTUNITY_B) ? radarTiers.OPPORTUNITY_B : [];
+  }, [radarTiers]);
+
+  const liveKnownTickers = useMemo(() => {
+    const bySym = new Map();
+    (Array.isArray(fleetHoldings) ? fleetHoldings : []).forEach((h) => {
+      const raw = String(h?.ticker || '').trim().toUpperCase();
+      const bare = raw.includes(':') ? raw.split(':').pop() : raw;
+      if (!bare || bySym.has(bare)) return;
+      bySym.set(bare, {
+        ticker: bare,
+        name: h?.company || h?.name || bare,
+        source: 'HOLDING'
+      });
+    });
+    liveRadarItems.forEach((r) => {
+      const bare = String(r?.ticker || '').replace(/^[A-Z]+:/, '').trim().toUpperCase();
+      if (!bare || bySym.has(bare)) return;
+      bySym.set(bare, {
+        ticker: bare,
+        name: r?.name || r?.company || bare,
+        source: 'RADAR'
+      });
+    });
+    return Array.from(bySym.values());
+  }, [fleetHoldings, liveRadarItems]);
+
+  // Live Autonomous Sentinel Thoughts strictly from /api/v2/sentinel/status (ZERO synthetic cards)
+  const sentinelThoughts = useMemo(() => {
+    if (!Array.isArray(sentinelLiveEvents) || sentinelLiveEvents.length === 0) {
+      return [];
+    }
+    return sentinelLiveEvents.map((ev, idx) => {
+      const rawTime = ev?.timestamp || ev?.time || ev?.created_at || '';
+      const timeStr = rawTime
+        ? String(rawTime).replace('T', ' ').replace(/\.\d+Z?$/, ' UTC')
+        : `Tick #${idx + 1}`;
+      const badge = String(ev?.ticker || ev?.type || ev?.event_type || ev?.category || 'SENTINEL').toUpperCase();
+      const title = String(ev?.title || ev?.event_type || ev?.action || 'Autonomous Sentinel Event');
+      const desc = String(ev?.message || ev?.desc || ev?.details || ev?.summary || 'Live backend telemetry recorded.');
+      const status = String(ev?.status || ev?.severity || sentinelDaemonStatus || 'LIVE').toUpperCase();
+      return { time: timeStr, badge, title, desc, status };
+    });
+  }, [sentinelLiveEvents, sentinelDaemonStatus]);
+
+  const liveRadarRef = useRef({
+    items: liveRadarItems,
+    oppB: liveOppBItems,
+    holdings: fleetHoldings,
+    isLoading: radarLoading
+  });
+  liveRadarRef.current = {
+    items: liveRadarItems,
+    oppB: liveOppBItems,
+    holdings: fleetHoldings,
+    isLoading: radarLoading
+  };
+
+  const liveSentinelRef = useRef({
+    status: sentinelDaemonStatus,
+    thoughts: sentinelThoughts,
+    isLoading: sentinelLoading
+  });
+  liveSentinelRef.current = {
+    status: sentinelDaemonStatus,
+    thoughts: sentinelThoughts,
+    isLoading: sentinelLoading
+  };
 
   // Flattened prompts with category
   const allPrompts = useMemo(() => {
@@ -326,7 +486,7 @@ export default function AICopilotView({
     return allPrompts.find(p => p.id === inspectedPromptId) || allPrompts[0];
   }, [allPrompts, inspectedPromptId]);
 
-  // Real-time typing suggestions
+  // Real-time typing suggestions (live radar & holdings only — Zero-Fake-Data)
   const typingSuggestions = useMemo(() => {
     const q = inputQuery.trim().toLowerCase();
     if (!q || q.length < 1) return [];
@@ -340,17 +500,7 @@ export default function AICopilotView({
       String(p?.description || '').toLowerCase().includes(q)
     );
 
-    // Contextual Ticker completions (Zero-Fake-Fallback: symbol/sector names only, never hardcoded scores or prices)
-    const commonTickers = [
-      { ticker: 'ASX:PLS', name: 'Pilbara Minerals', desc: 'Lithium Extraction • Live Audit' },
-      { ticker: 'ASX:BHP', name: 'BHP Group', desc: 'Diversified Metals • Live Audit' },
-      { ticker: 'ASX:WA1', name: 'WA1 Resources', desc: 'Niobium Exploration • Live Audit' },
-      { ticker: 'ASX:DRO', name: 'Droneshield', desc: 'Defense Tech • Live Audit' },
-      { ticker: 'ASX:JNS', name: 'Janus Henderson', desc: 'Asset Manager • Live Audit' },
-      { ticker: 'ASX:FAU', name: 'First Au', desc: 'Gold Exploration • Live Audit' }
-    ];
-
-    const matchedTickers = commonTickers
+    const matchedTickers = liveKnownTickers
       .filter(t => String(t?.ticker || '').toLowerCase().includes(q) || String(t?.name || '').toLowerCase().includes(q))
       .map(t => ({
         id: `ticker-${t.ticker}`,
@@ -358,13 +508,13 @@ export default function AICopilotView({
         query: `Analyze ${t.ticker} against Rule 53 Kinematics and Two-Stage Pipeline.`,
         badge: t.ticker,
         rule: 'Rule 53 Asset Deep-Dive',
-        category: '🎯 Ticker Telemetry',
-        description: `Executes a direct forensic quant audit on ${t.ticker} (${t.name}): verifies RSI expansion, MACD 3-bar slope, ATR Chandelier floor, and Half-Kelly sizing limits.`,
-        expectedOutput: `Forensic card with live price, score, entry limit collar, and anti-churn floor.`
+        category: '🎯 Live Ticker Telemetry',
+        description: `Executes a live forensic quant audit on ${t.ticker} (${t.name}) using live radar and fleet data.`,
+        expectedOutput: `Forensic card with live price, Quant Score, verified volume, and adaptive collar.`
       }));
 
     return [...matched, ...matchedTickers].slice(0, 6);
-  }, [inputQuery, allPrompts]);
+  }, [inputQuery, allPrompts, liveKnownTickers]);
 
   // Click outside to dismiss typing suggestions
   useEffect(() => {
@@ -396,10 +546,7 @@ export default function AICopilotView({
       e.preventDefault();
       const chosen = typingSuggestions[activeSuggestionIndex];
       if (chosen) {
-        setInputQuery(chosen.query);
-        setSelectedCommand(chosen.id.startsWith('cmd-') ? chosen.id : '');
-        setInspectedPromptId(chosen.id);
-        setShowTypingAssistance(false);
+        applyQueryWithPlaceholderFocus(chosen.query, chosen.id.startsWith('cmd-') ? chosen.id : '');
       }
     } else if (e.key === 'Escape') {
       setShowTypingAssistance(false);
@@ -407,89 +554,8 @@ export default function AICopilotView({
   };
 
   const handleSelectSuggestion = (suggestion) => {
-    setInputQuery(suggestion.query);
-    setSelectedCommand(suggestion.id.startsWith('cmd-') ? suggestion.id : '');
-    setInspectedPromptId(suggestion.id);
-    setShowTypingAssistance(false);
+    applyQueryWithPlaceholderFocus(suggestion.query, suggestion.id.startsWith('cmd-') ? suggestion.id : '');
   };
-
-  // Live Autonomous Sentinel Thoughts (Real-time explainability feed)
-  const [sentinelThoughts, setSentinelThoughts] = useState([
-    {
-      time: '10:00:12 AM',
-      type: 'SCAN',
-      badge: 'MARKET OPEN SCAN',
-      title: 'ASX Market Inception & Morning Trap Guard',
-      desc: 'Screened 200 ASX symbols. Morning auction wicks active. Rule 20/70 closing-basis protection engaged—no morning panic sells authorized.',
-      status: 'NOMINAL',
-      color: 'cyan'
-    },
-    {
-      time: '10:05:04 AM',
-      type: 'EVAL',
-      badge: 'ASX:PLS • AI MON',
-      title: 'Pilbara Minerals: Compression Intact, Awaiting Volume Ignition',
-      desc: 'NR7 squeeze verified. RSI 54.2 in sweet zone, 3-bar MACD slope +0.034 positive. Vol_mult is 1.15x (requires >= 1.5x for AI BUY breakout ignition). Holding in AI MON.',
-      status: 'MONITORING',
-      color: 'amber'
-    },
-    {
-      time: '10:05:05 AM',
-      type: 'GATE',
-      badge: 'ASX:BHP • COLLAR CLAMP',
-      title: 'BHP Group: Adaptive ATR Collar Clamped at 1.0%',
-      desc: 'ATR_pct is 1.8%. Adaptive formula clamp(0.40 * 1.8%, 1.0%, 3.5%) set to 1.0% floor to protect low-beta parcel against morning bid-ask spread expansion.',
-      status: 'CLAMPED',
-      color: 'blue'
-    },
-    {
-      time: '10:10:00 AM',
-      type: 'DEFENSE',
-      badge: 'ASX:WA1 • SHIELD ACTIVE',
-      title: 'WA1 Resources: Drawdown Protected by Trajectory Shield',
-      desc: 'Intraday dip of -3.2% detected. Faith-in-math trajectory shield active: CMF remains +0.11 positive and dip volume is low (0.8x). Fixed stop bypass prevents shakeout.',
-      status: 'SHIELDED',
-      color: 'purple'
-    },
-    {
-      time: '10:15:22 AM',
-      type: 'PIPELINE',
-      badge: 'ASX:PLS • ACCELERATING',
-      title: 'Pilbara Minerals: Volume Inflow Tick Detected',
-      desc: 'Volume tick climbing towards 1.42x. If 1.50x hurdle crosses with MACD slope > 0, Stage 1 & 2 pipeline will automatically authorize Marketable Limit AI BUY at $2.90 cap.',
-      status: 'PRIMED',
-      color: 'emerald'
-    }
-  ]);
-
-  // Live Fleet Portfolio & Empirical Learning Telemetry (Zero-Fake-Data Law: Rule 27/78)
-  const {
-    data: fleetData,
-    workbooks: fleetWorkbooks,
-    holdings: fleetHoldings,
-    isLoading: fleetLoading
-  } = useFleetPortfolio(userSession?.idToken);
-
-  const {
-    data: learningSummary,
-    inception: learningInception,
-    calibrator: learningCalibrator,
-    fleetClosed: learningFleetClosed,
-    lessons: learningLessons,
-    isLoading: learningLoading
-  } = useLearningSummary(userSession?.idToken);
-
-  // ADDITIVE LAYER START — V157.13 Autonomous Email Intelligence Hook (RAM-only, Zero-Fake-Data)
-  const {
-    events: emailIntelEvents,
-    finalReports: emailIntelReports,
-    eventsCount: emailIntelEventsCount,
-    finalReportsCount: emailIntelReportsCount,
-    isLive: emailIntelIsLive,
-    isFetching: emailIntelFetching,
-    refetch: refetchEmailIntel
-  } = useEmailIntel(userSession?.idToken, 20);
-  // ADDITIVE LAYER END
 
   const liveFleetMetrics = useMemo(() => {
     const allWb = fleetWorkbooks.find(w => w.id === 'ALL') || fleetWorkbooks[0] || null;
@@ -796,6 +862,166 @@ export default function AICopilotView({
     }
   }, [messages, isProcessing]);
 
+  const formatLivePrice = (val) => {
+    const n = Number(val);
+    if (!Number.isFinite(n) || n <= 0) return '—';
+    return n < 1 ? `$${n.toFixed(4)}` : `$${n.toFixed(2)}`;
+  };
+
+  const buildSentinelStreamMessage = () => {
+    const st = liveSentinelRef.current;
+    const feed = Array.isArray(st.thoughts) ? st.thoughts : [];
+    const statusLabel = st.status || 'STANDBY';
+    return {
+      id: String(Date.now() + 1),
+      sender: 'copilot',
+      timestamp: new Date().toLocaleTimeString(),
+      title: 'Sentinel Autonomous Thought Stream: Live Backend Telemetry',
+      badge: `${statusLabel} • ${feed.length} Event${feed.length === 1 ? '' : 's'}`,
+      content: feed.length > 0
+        ? `Live autonomous decision stream from /api/v2/sentinel/status (${feed.length} recent event${feed.length === 1 ? '' : 's'}). Zero synthetic placeholder events displayed (Rule 27/78).`
+        : `Connected to /api/v2/sentinel/status (${statusLabel}). No live intraday Sentinel decision events are buffered yet since last cycle — awaiting next 5-minute evaluation tick.`,
+      sentinelFeed: feed.length > 0 ? feed : undefined
+    };
+  };
+
+  const buildRadarAuditMessage = (titleOverride) => {
+    const rd = liveRadarRef.current;
+    const items = Array.isArray(rd.items) ? rd.items : [];
+    const top = items.slice(0, 6);
+    if (top.length === 0) {
+      return {
+        id: String(Date.now() + 1),
+        sender: 'copilot',
+        timestamp: new Date().toLocaleTimeString(),
+        title: titleOverride || 'Live Radar Scanner Audit (/api/v2/scanner/radar)',
+        badge: rd.isLoading ? 'Syncing Radar...' : 'Live Standby',
+        content: rd.isLoading
+          ? `Synchronizing live ${activeExchange} radar targets from /api/v2/scanner/radar...`
+          : `No live ${activeExchange} radar targets are currently returned by /api/v2/scanner/radar. Zero synthetic placeholder tickers displayed (Rule 27/78).`
+      };
+    }
+
+    const leader = top[0];
+    const leaderVol = leader.vol_verified && leader.vol_mult !== null && leader.vol_mult !== undefined
+      ? `${Number(leader.vol_mult).toFixed(2)}x VERIFIED`
+      : 'Vol: N/A (UNVERIFIED)';
+
+    return {
+      id: String(Date.now() + 1),
+      sender: 'copilot',
+      timestamp: new Date().toLocaleTimeString(),
+      title: titleOverride || `Top Ranked Live Target: ${leader.ticker} (Score ${Number(leader.quant_score ?? 0).toFixed(1)} / ${leader.conviction || '—'})`,
+      badge: `LIVE RADAR • ${items.length} Scanned`,
+      content: `Ranked ${items.length} live ${activeExchange} radar candidates from /api/v2/scanner/radar. #1 is ${leader.ticker} (${leader.name || leader.ticker}) at ${formatLivePrice(leader.price)} with Quant Score ${Number(leader.quant_score ?? 0).toFixed(1)}, RSI ${leader.rsi !== null && leader.rsi !== undefined ? Number(leader.rsi).toFixed(1) : 'N/A'}, and ${leaderVol}.`,
+      metrics: [
+        { label: '#1 Live Target', value: `${leader.ticker} (${formatLivePrice(leader.price)})` },
+        { label: 'Quant Score / Conv', value: `${Number(leader.quant_score ?? 0).toFixed(1)} • ${leader.conviction || '—'}` },
+        { label: 'Verified Volume', value: leaderVol },
+        { label: 'Status / Source', value: `${leader.status || 'WATCHLIST'} (${leader.priceSource || 'LIVE'})` }
+      ],
+      targets: top.map((t) => {
+        const vm = t.vol_verified && t.vol_mult !== null && t.vol_mult !== undefined
+          ? `${Number(t.vol_mult).toFixed(2)}x`
+          : 'N/A';
+        return {
+          ticker: t.ticker,
+          company: t.name || t.ticker,
+          price: formatLivePrice(t.price),
+          status: t.conviction || t.status || 'WATCH',
+          score: Number(t.quant_score ?? 0).toFixed(1),
+          rsi: t.rsi !== null && t.rsi !== undefined ? Number(t.rsi).toFixed(1) : 'N/A',
+          signal: `Vol ${vm} • ${t.status || 'WATCHLIST'}`
+        };
+      })
+    };
+  };
+
+  const buildOppBMessage = () => {
+    const rd = liveRadarRef.current;
+    const oppB = Array.isArray(rd.oppB) ? rd.oppB : [];
+    return {
+      id: String(Date.now() + 1),
+      sender: 'copilot',
+      timestamp: new Date().toLocaleTimeString(),
+      title: 'Opportunity B: Ping-Pong Spread-Harvest Engine (Rule 53 / Opp B)',
+      badge: oppB.length > 0 ? `${oppB.length} Live Corridor${oppB.length === 1 ? '' : 's'}` : 'Microcap Cap <= $1.00 Active',
+      content: oppB.length > 0
+        ? `Found ${oppB.length} live Opportunity B microcap corridor candidate(s) (<= $1.00 ceiling) from /api/v2/scanner/radar. Passive Limit on Bid and automated Ask Harvest apply.`
+        : 'No active Opportunity B microcap corridors are currently flagged in live /api/v2/scanner/radar telemetry. High-priced stocks (> $1.00) remain quarantined.',
+      metrics: [
+        { label: 'Live Opp B Count', value: String(oppB.length) },
+        { label: 'Asset Ceiling', value: 'MAX $1.00 AUD' },
+        { label: 'Oscillation Gate', value: '>= 4 Cycles, 30% Inflection' },
+        { label: 'Execution', value: 'Passive Bid / Ask Harvest' }
+      ],
+      targets: oppB.length > 0
+        ? oppB.slice(0, 6).map((t) => ({
+            ticker: t.ticker,
+            company: t.name || t.ticker,
+            price: formatLivePrice(t.price),
+            status: 'OPP_B CORRIDOR',
+            score: Number(t.quant_score ?? 0).toFixed(1),
+            rsi: t.rsi !== null && t.rsi !== undefined ? Number(t.rsi).toFixed(1) : 'N/A',
+            signal: t.opportunity_b?.spread_pct ? `Spread ${Number(t.opportunity_b.spread_pct).toFixed(1)}%` : 'Passive Bid'
+          }))
+        : undefined
+    };
+  };
+
+  const buildTickerAuditMessage = (rawSymbol) => {
+    const cleanSym = String(rawSymbol || '').replace(/^[A-Z]+:/i, '').trim().toUpperCase();
+    const rd = liveRadarRef.current;
+    const radarHit = (rd.items || []).find((item) => {
+      const bare = String(item?.ticker || '').replace(/^[A-Z]+:/i, '').trim().toUpperCase();
+      return bare === cleanSym;
+    });
+    const holdingHit = (rd.holdings || []).find((h) => {
+      const bare = String(h?.ticker || '').replace(/^[A-Z]+:/i, '').trim().toUpperCase();
+      return bare === cleanSym;
+    });
+
+    if (!radarHit && !holdingHit) {
+      return {
+        id: String(Date.now() + 1),
+        sender: 'copilot',
+        timestamp: new Date().toLocaleTimeString(),
+        title: `Live Forensic Audit: ${cleanSym}`,
+        badge: 'Not in Current Top-25 Cache',
+        content: `${cleanSym} was not found in the active consolidated holdings or bounded top-25 radar cache for ${activeExchange}. Zero synthetic placeholder prices or scores are fabricated (Rule 27/78). Open the ticker in the Pro Cockpit or trigger a backend scan to pull full historical bars.`
+      };
+    }
+
+    const price = radarHit?.price ?? holdingHit?.livePrice ?? holdingHit?.price ?? 0;
+    const name = radarHit?.name || holdingHit?.company || cleanSym;
+    const qScore = radarHit?.quant_score;
+    const rsi = radarHit?.rsi;
+    const volText = radarHit?.vol_verified && radarHit?.vol_mult !== null && radarHit?.vol_mult !== undefined
+      ? `${Number(radarHit.vol_mult).toFixed(2)}x VERIFIED`
+      : 'Vol: N/A (UNVERIFIED)';
+    const statusText = radarHit?.status || holdingHit?.status || 'LIVE';
+    const holdingNote = holdingHit
+      ? ` Held position: ${Number(holdingHit.units || 0).toLocaleString()} units @ ${formatLivePrice(holdingHit.avgCost || holdingHit.entryPrice)}.`
+      : '';
+
+    return {
+      id: String(Date.now() + 1),
+      sender: 'copilot',
+      timestamp: new Date().toLocaleTimeString(),
+      title: `Live Forensic Audit: ${cleanSym} (${name})`,
+      badge: radarHit?.conviction ? `${radarHit.conviction} • LIVE` : 'LIVE HOLDING',
+      content: `Live telemetry for ${cleanSym} (${name}) from active ${activeExchange} feeds.${holdingNote} Governed by Rule 23/74 Adaptive ATR Chase Collar (1.0%–3.5%) and Rule 20/70 Closing-Basis ATR Chandelier shield.`,
+      metrics: [
+        { label: 'Live Spot Price', value: `${formatLivePrice(price)} ${radarHit?.currency || 'AUD'}` },
+        { label: 'Quant Score / Conv', value: qScore !== undefined ? `${Number(qScore).toFixed(1)} (${radarHit?.conviction || '—'})` : '—' },
+        { label: 'RSI / MACD', value: `${rsi !== null && rsi !== undefined ? Number(rsi).toFixed(1) : 'N/A'} • ${radarHit?.macd || '—'}` },
+        { label: 'Verified Volume', value: volText },
+        { label: 'Live Status', value: statusText },
+        { label: 'Anti-Churn Stop', value: 'ATR Chandelier (-15%/-25% Cap)' }
+      ]
+    };
+  };
+
   // Execute quick prompt
   const handleQuickPrompt = (type) => {
     if (type === 'learning') {
@@ -838,20 +1064,8 @@ export default function AICopilotView({
 
       setTimeout(() => {
         setIsProcessing(false);
-        setMessages(prev => [...prev, {
-          id: String(Date.now() + 1),
-          sender: 'copilot',
-          timestamp: new Date().toLocaleTimeString(),
-          title: 'FastMCP: get_radar_targets() Verified',
-          badge: '18/18 Columns Validated',
-          content: 'Scanned active workbook targets against Rule 53 Kinematic Spring Matrix. Both targets satisfy all 5 Coiled Spring Pillars (NR7 compression, CMF > 0.05, 3-bar MACD slope > 0, RSI 52-68). Stage 1 & Stage 2 AI approval granted.',
-          targets: [
-            { ticker: 'ASX:PLS', company: 'Pilbara Minerals', price: '$2.85', status: '[C:10] GREEN', score: '96.0', rsi: '54.2', signal: 'AI BUY (Approved)' },
-            { ticker: 'ASX:BHP', company: 'BHP Group', price: '$60.02', status: '[C:9] SNIPER', score: '92.4', rsi: '56.4', signal: 'AI BUY (Approved)' },
-            { ticker: 'ASX:WA1', company: 'WA1 Resources', price: '$14.20', status: '[C:8] COIL', score: '86.5', rsi: '58.0', signal: 'AI MON (Coiling)' }
-          ]
-        }]);
-      }, 700);
+        setMessages(prev => [...prev, buildRadarAuditMessage('FastMCP: Live Radar Target Audit')]);
+      }, 150);
     } else if (type === 'health') {
       const userMsg = {
         id: String(Date.now()),
@@ -886,11 +1100,11 @@ export default function AICopilotView({
           badge: 'Anti-Hallucination Verified',
           content: 'The system strictly maintains physical separation between mathematical tape processing and fundamental news catalysts:',
           pipeline: [
-            { stage: 'Stage 1: Trader Agent', focus: 'Mathematical Tape Only', status: 'AI BUY on ASX:BHP', desc: 'RSI 56.4 velocity, NR7 compression, MACD histogram slope +0.034. Zero news injected.' },
-            { stage: 'Stage 2: Risk Manager', focus: 'Catalyst Fact-Checking', status: 'CONFIRMED: APPROVED', desc: 'Verified benchmark spot pricing (+1.8%). 5-Year simulated capital backtest > $10,000 edge rule satisfied.' }
+            { stage: 'Stage 1: Trader Agent', focus: 'Mathematical Tape Only', status: 'RULE 30 ISOLATED', desc: 'Evaluates RSI velocity, NR7 compression, verified volume, and 3-bar MACD slope with zero news injected.' },
+            { stage: 'Stage 2: Risk Manager', focus: 'Catalyst Fact-Checking', status: 'PAID VETO GATE', desc: 'Triggered only on Stage 1 AI BUY/AI SELL signals to verify live catalysts, dilution risk, and 5-year edge rules.' }
           ]
         }]);
-      }, 700);
+      }, 150);
     } else if (type === 'schema') {
       const userMsg = {
         id: String(Date.now()),
@@ -916,7 +1130,7 @@ export default function AICopilotView({
             '13. Forensic Anomaly', '14. Timestamp', '15. AI Report', '16. Manual_Override', '17. AI News Research', '18. MACD'
           ]
         }]);
-      }, 700);
+      }, 150);
     } else if (type === 'sentinel') {
       const userMsg = {
         id: String(Date.now()),
@@ -929,16 +1143,8 @@ export default function AICopilotView({
 
       setTimeout(() => {
         setIsProcessing(false);
-        setMessages(prev => [...prev, {
-          id: String(Date.now() + 1),
-          sender: 'copilot',
-          timestamp: new Date().toLocaleTimeString(),
-          title: 'Sentinel Autonomous Thought Stream: Live Intraday Reasoning',
-          badge: 'Explainability Engine Active',
-          content: 'Here is the exact real-time decision trail from the autonomous Sentinel 5-minute evaluation loop. Every hold, collar, and buy decision is mathematically accounted for:',
-          sentinelFeed: sentinelThoughts
-        }]);
-      }, 700);
+        setMessages(prev => [...prev, buildSentinelStreamMessage()]);
+      }, 150);
     }
   };
 
@@ -946,6 +1152,20 @@ export default function AICopilotView({
   const executeQuery = (queryText) => {
     const query = (queryText !== undefined ? queryText : inputQuery).trim();
     if (!query) return;
+
+    // Guard against unfilled "-____" human-fill placeholder
+    if (query.includes('-____')) {
+      setMessages(prev => [...prev, {
+        id: String(Date.now() + 1),
+        sender: 'copilot',
+        timestamp: new Date().toLocaleTimeString(),
+        title: 'Fill In Ticker Symbol Before Executing',
+        badge: 'Ticker Required',
+        content: 'Replace "-____" with the ticker symbol you want to target (for example PLS, BHP, or FAU — no exchange prefix required), then press Send.'
+      }]);
+      applyQueryWithPlaceholderFocus(query, selectedCommand);
+      return;
+    }
 
     const userMsg = {
       id: String(Date.now()),
@@ -977,8 +1197,11 @@ export default function AICopilotView({
         lower.includes('centroid')
       );
 
+      // Detection for explicit per-ticker analysis ("Analyze <SYM> ..." or direct ticker query)
+      const analyzeTickerMatch = query.match(/^(?:analyze|audit|check|inspect)\s+(?:[a-z]{2,6}:)?([a-z0-9]{2,6})\b/i);
+
       // Detection for recommendation / screening / top target queries
-      const isRecommendationQuery = (
+      const isRecommendationQuery = !analyzeTickerMatch && (
         lower.includes('best') ||
         lower.includes('find') ||
         lower.includes('top') ||
@@ -1008,7 +1231,7 @@ export default function AICopilotView({
         lower.startsWith('override') ||
         lower.startsWith('manual buy') ||
         lower.startsWith('manual sell') ||
-        /^(buy|sell|mon|hold)\s+(asx:)?[a-z0-9]{3,6}\b/i.test(lower.trim())
+        /^(buy|sell|mon|hold)\s+(?:[a-z]{2,6}:)?[a-z0-9]{2,6}\b/i.test(lower.trim())
       );
 
       // Detection for Sentinel Explainability & Intraday Thought Stream
@@ -1019,7 +1242,6 @@ export default function AICopilotView({
         lower.includes('stream') ||
         lower.includes('thought') ||
         lower.includes('why is it waiting') ||
-        lower.includes('why is pls') ||
         lower.includes('why are we waiting') ||
         lower.includes('why holding') ||
         lower.includes('doing right now') ||
@@ -1037,36 +1259,14 @@ export default function AICopilotView({
         lower.includes('v157')
       ) {
         setMessages(prev => [...prev, buildEmailIntelMessage()]);
+      } else if (analyzeTickerMatch) {
+        setMessages(prev => [...prev, buildTickerAuditMessage(analyzeTickerMatch[1])]);
       } else if (isSentinelExplainability) {
-        setMessages(prev => [...prev, {
-          id: String(Date.now() + 1),
-          sender: 'copilot',
-          timestamp: new Date().toLocaleTimeString(),
-          title: 'Sentinel Autonomous Thought Stream: Live Intraday Reasoning',
-          badge: 'Explainability Engine Active',
-          content: 'Here is the exact real-time decision trail from the autonomous Sentinel 5-minute evaluation loop. Every hold, collar, and buy decision is mathematically accounted for:',
-          sentinelFeed: sentinelThoughts
-        }]);
+        setMessages(prev => [...prev, buildSentinelStreamMessage()]);
+      } else if (lower.includes('opp_b') || lower.includes('opportunity b') || lower.includes('ping-pong') || lower.includes('corridor')) {
+        setMessages(prev => [...prev, buildOppBMessage()]);
       } else if (isRecommendationQuery) {
-        setMessages(prev => [...prev, {
-          id: String(Date.now() + 1),
-          sender: 'copilot',
-          timestamp: new Date().toLocaleTimeString(),
-          title: 'Top Ranked Quant Target: ASX:PLS (Score 96.0 / [C:10] GREEN LIGHT)',
-          badge: 'Rule 53 Coiled Spring & Kinematics Verified',
-          content: 'Scanned active market universe across the 5-Pillar Kinematic Matrix. The #1 highest conviction candidate to buy is ASX:PLS (Pilbara Minerals), exhibiting rare Deep Volatility Coiling (NR7), positive CMF accumulation (+0.14), expanding RSI velocity (54.2), and a bullish 3-bar MACD hook (+0.034). ASX:BHP follows as #2 high-conviction sniper target.',
-          metrics: [
-            { label: '#1 Top Pick', value: 'ASX:PLS ($2.85) - Score 96.0' },
-            { label: 'Conviction', value: '[C:10] GREEN LIGHT (High Edge)' },
-            { label: 'Rule 24 Entry Collar', value: '$2.90 (Max 2% Slippage)' },
-            { label: 'Half-Kelly Parcel', value: '$3,750 (0.50x Safe Sizing)' }
-          ],
-          targets: [
-            { ticker: 'ASX:PLS', company: 'Pilbara Minerals', price: '$2.85', status: '[C:10] GREEN', score: '96.0', rsi: '54.2', signal: 'AI BUY (Approved)' },
-            { ticker: 'ASX:BHP', company: 'BHP Group', price: '$60.02', status: '[C:9] SNIPER', score: '92.4', rsi: '56.4', signal: 'AI BUY (Approved)' },
-            { ticker: 'ASX:WA1', company: 'WA1 Resources', price: '$14.20', status: '[C:8] COIL', score: '86.5', rsi: '58.0', signal: 'AI MON (Coiling)' }
-          ]
-        }]);
+        setMessages(prev => [...prev, buildRadarAuditMessage()]);
       } else if (lower.includes('pipeline') || lower.includes('two-stage') || lower.includes('rule 30')) {
         setMessages(prev => [...prev, {
           id: String(Date.now() + 1),
@@ -1076,40 +1276,12 @@ export default function AICopilotView({
           badge: 'Anti-Hallucination Verified',
           content: 'The system strictly maintains physical separation between mathematical tape processing and fundamental news catalysts:',
           pipeline: [
-            { stage: 'Stage 1: Trader Agent', focus: 'Mathematical Tape Only', status: 'AI BUY on ASX:BHP', desc: 'RSI 56.4 velocity, NR7 compression, MACD histogram slope +0.034. Zero news injected.' },
-            { stage: 'Stage 2: Risk Manager', focus: 'Catalyst Fact-Checking', status: 'CONFIRMED: APPROVED', desc: 'Verified benchmark spot pricing (+1.8%). 5-Year simulated capital backtest > $10,000 edge rule satisfied.' }
-          ]
-        }]);
-      } else if (lower.includes('opp_b') || lower.includes('opportunity b') || lower.includes('ping-pong') || lower.includes('corridor')) {
-        setMessages(prev => [...prev, {
-          id: String(Date.now() + 1),
-          sender: 'copilot',
-          timestamp: new Date().toLocaleTimeString(),
-          title: 'Opportunity B: Ping-Pong Spread-Harvest Engine (Rule 53 / Opp B)',
-          badge: 'Microcap Cap <= $1.00 Active',
-          content: 'Evaluated microcap Donchian channels with horizontal oscillation. High-priced blue-chips (> $1.00) are strictly quarantined with PRICE_EXCEEDS_MICROCAP_CEILING. Microcaps with verified wide spreads trigger passive Limit on Bid and automated Harvest on Ask.',
-          metrics: [
-            { label: 'Asset Ceiling', value: 'MAX $1.00 AUD' },
-            { label: 'Corridor Width', value: '<= 18% Donchian' },
-            { label: 'Oscillation Gate', value: '>= 4 Cycles, 30% Inflection' },
-            { label: 'Execution', value: 'Passive Bid / Ask Harvest' }
+            { stage: 'Stage 1: Trader Agent', focus: 'Mathematical Tape Only', status: 'RULE 30 ISOLATED', desc: 'Evaluates RSI velocity, NR7 compression, verified volume, and 3-bar MACD slope with zero news injected.' },
+            { stage: 'Stage 2: Risk Manager', focus: 'Catalyst Fact-Checking', status: 'PAID VETO GATE', desc: 'Triggered only on Stage 1 AI BUY/AI SELL signals to verify live catalysts, dilution risk, and 5-year edge rules.' }
           ]
         }]);
       } else if (lower.includes('kinematic') || lower.includes('macd') || lower.includes('rsi') || lower.includes('stretch')) {
-        setMessages(prev => [...prev, {
-          id: String(Date.now() + 1),
-          sender: 'copilot',
-          timestamp: new Date().toLocaleTimeString(),
-          title: 'Kinematic Momentum Vector Telemetry',
-          badge: 'Pillar 3 Vector Engine Active',
-          content: 'Kinematic vectors confirmed: 3-bar MACD histogram slope positive (+0.034), RSI velocity expanding within safe accumulation zone (54.2), and 20-day EMA angle at +18.5° with price stretch <= +3.2% (under +8% limit).',
-          metrics: [
-            { label: 'MACD 3-Bar Slope', value: '+0.034 (Bullish Hook)' },
-            { label: 'RSI Velocity', value: '54.2 (Expanding)' },
-            { label: 'EMA20 Angle', value: '+18.5° (Positive)' },
-            { label: 'EMA20 Stretch', value: '+3.2% (Safe <= 8%)' }
-          ]
-        }]);
+        setMessages(prev => [...prev, buildRadarAuditMessage('Live Kinematic Momentum Vector Telemetry')]);
       } else if (lower.includes('health') || lower.includes('margin') || lower.includes('exposure') || lower.includes('cash pot') || lower.includes('equity')) {
         setMessages(prev => [...prev, buildPortfolioHealthMessage()]);
       } else if (lower.includes('kelly') || lower.includes('sizing') || lower.includes('parcel')) {
@@ -1178,12 +1350,12 @@ export default function AICopilotView({
           timestamp: new Date().toLocaleTimeString(),
           title: 'Rule 71: Verified Volume Mandate & False Signal Shield',
           badge: 'Data Integrity Verified',
-          content: 'Rule 71 enforcement active: Missing or proxy volume (<= 10) is permanently displayed as "Vol: N/A" (UNVERIFIED) rather than fake 1.0x. Breakout AI BUY ignition requires verified vol_mult >= 1.5x.',
+          content: 'Rule 71 enforcement active: Missing or proxy volume (<= 10) is permanently displayed as "Vol: N/A" (UNVERIFIED) rather than fake 1.0x. Breakout AI BUY ignition requires verified volume confirmation.',
           metrics: [
             { label: 'Missing Volume', value: 'Rendered "Vol: N/A"' },
-            { label: 'Ignition Threshold', value: 'vol_mult >= 1.5x Verified' },
+            { label: 'Current Calibrated Min', value: `${Number(learningStateRef.current?.calibrator?.current_params?.vol_mult_min ?? 1.5).toFixed(2)}x Verified` },
             { label: 'Proxy Filter', value: '<= 10 Shares Blocked' },
-            { label: 'Integrity Audit', value: '100% Compliance' }
+            { label: 'Integrity Audit', value: 'Rule 71 Active' }
           ]
         }]);
       } else if (lower.includes('yahoo') || lower.includes('rule 21') || lower.includes('rule 73') || lower.includes('reconciliation')) {
@@ -1192,13 +1364,13 @@ export default function AICopilotView({
           sender: 'copilot',
           timestamp: new Date().toLocaleTimeString(),
           title: 'Rule 21/73: Golden-Source Reconciliation & Glitch Filter',
-          badge: 'Audit Pass: 0 Corruptions',
+          badge: 'Golden-Source Guard Active',
           content: 'All price series pass audit_series_integrity: single-day glitch spikes isolated without historic distortion; permanent split/consolidation seams back-adjusted and flagged. Daily EOD Yahoo Golden-Source reconciliation active.',
           metrics: [
-            { label: 'Golden Source', value: 'Yahoo EOD Reconciled' },
+            { label: 'Golden Source', value: 'Yahoo EOD + ASX Markit' },
             { label: 'Glitch Filter', value: '1-Day Isolation Active' },
             { label: 'Split Seams', value: 'Back-Adjusted & Flagged' },
-            { label: 'Integrity Status', value: 'NOMINAL (0 Corruptions)' }
+            { label: 'Health Endpoint', value: 'GET /health/data' }
           ]
         }]);
       } else if (lower.includes('memory') || lower.includes('rule 26') || lower.includes('rule 76') || lower.includes('oom') || lower.includes('container')) {
@@ -1207,13 +1379,13 @@ export default function AICopilotView({
           sender: 'copilot',
           timestamp: new Date().toLocaleTimeString(),
           title: 'Rule 26/76: Sovereign Cloud Memory Governance (Zero-OOM)',
-          badge: 'Headroom: 192 MB (37.5%)',
-          content: 'Container memory running on Render defended below 320 MB RSS with > 37% headroom under 512 MB ceiling. Zero-yfinance invariant enforced in runtime. Pre-flight memory circuit breaker is_memory_under_pressure(350.0) armed.',
+          badge: '512 MB Container Guard',
+          content: 'Container memory on Render is defended by the 30-second autonomous memory watchdog (Stage 1 trim at 350 MB, Stage 2 eviction at 420 MB) under the 512 MB cgroups ceiling. Live telemetry is served at GET /health/memory.',
           metrics: [
-            { label: 'Process RSS', value: '320 MB / 512 MB Max' },
-            { label: 'Safety Headroom', value: '192 MB (> 37%)' },
-            { label: 'Circuit Breaker', value: 'Armed (350 MB Warning)' },
-            { label: 'SQL Connection Pool', value: 'size=3, max_overflow=2' }
+            { label: 'Stage 1 Warning', value: '350 MB (68% Ceiling)' },
+            { label: 'Stage 2 Critical', value: '420 MB (82% Eviction)' },
+            { label: 'Container Limit', value: '512 MB Render Cgroups' },
+            { label: 'Live Telemetry', value: 'GET /health/memory' }
           ]
         }]);
       } else if (lower.includes('un-halt') || lower.includes('reset') || lower.includes('breaker')) {
@@ -1224,13 +1396,13 @@ export default function AICopilotView({
           sender: 'copilot',
           timestamp: new Date().toLocaleTimeString(),
           title: 'Site Reliability Watchdog Telemetry (SRE Watchdog)',
-          badge: 'Zero Active Incidents',
-          content: 'Watcher audit complete: 0 uncaught exceptions, zero cgroups OOM terminations, and 0 database pool starvations across the last 24 hours. Render backend health endpoint reporting HTTP 200.',
+          badge: `Sentinel: ${liveSentinelRef.current?.status || 'STANDBY'}`,
+          content: `Live Sentinel status is ${liveSentinelRef.current?.status || 'STANDBY'} with ${(liveSentinelRef.current?.thoughts || []).length} recent activity event(s). Inspect /health/trust and /health/data for real-time SRE status.`,
           metrics: [
-            { label: 'Backend Uptime', value: '99.98% Nominal' },
-            { label: 'Active Incidents', value: '0 Open' },
-            { label: 'FastMCP SSE', value: 'Connected (/mcp/sse)' },
-            { label: 'Cgroups Status', value: 'Zero OOM Kill Signals' }
+            { label: 'Sentinel Daemon', value: liveSentinelRef.current?.status || 'STANDBY' },
+            { label: 'Buffered Events', value: String((liveSentinelRef.current?.thoughts || []).length) },
+            { label: 'FastMCP SSE', value: 'Endpoint /mcp/sse' },
+            { label: 'Trust Scorecard', value: 'GET /health/trust' }
           ]
         }]);
       } else if (lower.includes('slippage') || lower.includes('rule 24') || lower.includes('collar') || lower.includes('chase') || lower.includes('adaptive')) {
@@ -1240,10 +1412,10 @@ export default function AICopilotView({
           timestamp: new Date().toLocaleTimeString(),
           title: 'Rule 23/74: Adaptive ATR Chase Collar & Rule 24 Slippage Shield',
           badge: 'Dynamic Volatility Scaling Active',
-          content: 'One-size-fits-all 2% caps are upgraded to Adaptive ATR Scaling: clamp(0.40 * ATR_pct, 1.0%, 3.5%). Low-beta blue chips (BHP) tighten to 1.0% to prevent overpaying, while high-beta runners (PLS) expand to 2.2%–2.5% for liquidity breathing room. Hard sovereign ceiling clamped at 3.5% maximum.',
+          content: 'One-size-fits-all 2% caps are upgraded to Adaptive ATR Scaling: clamp(0.40 * ATR_pct, 1.0%, 3.5%). Low-beta blue chips tighten to 1.0% to prevent overpaying, while high-beta runners expand to 2.2%–2.5% for liquidity breathing room. Hard sovereign ceiling clamped at 3.5% maximum.',
           metrics: [
-            { label: 'Blue Chips (BHP)', value: '1.0% Min Floor' },
-            { label: 'Runners (PLS)', value: '2.2% - 2.5% Adaptive' },
+            { label: 'Low-Beta Floor', value: '1.0% Min Floor' },
+            { label: 'High-Beta Runners', value: '2.2% - 2.5% Adaptive' },
             { label: 'Sovereign Ceiling', value: '3.5% Hard Cap' },
             { label: 'Execution Mode', value: 'Marketable Limit Only' }
           ]
@@ -1255,28 +1427,11 @@ export default function AICopilotView({
           timestamp: new Date().toLocaleTimeString(),
           title: 'Manual Override Directive Queued',
           badge: 'Rule 11 Shield Active',
-          content: `Manual override directive parsed: "${query}". Written to state register (Col 16 Manual_Override). The Google Sheets Sentinel loop will capture and execute this override on the next 5-minute cycle with Rule 24 2% slippage collar enforcement.`,
-          actionResult: 'Override successfully staged in FastMCP bridge.'
+          content: `Manual override directive parsed: "${query}". Governed by Rule 11 state register (Col 16 Manual_Override) and Rule 23/74 Adaptive ATR marketable limit collar (1.0%–3.5%).`,
+          actionResult: 'Directive queued for confirmation.'
         }]);
-      } else if (lower.includes('bhp') || lower.includes('pls') || lower.includes('wa1')) {
-        const targetTicker = lower.includes('pls') ? 'ASX:PLS' : lower.includes('bhp') ? 'ASX:BHP' : 'ASX:WA1';
-        const targetName = lower.includes('pls') ? 'Pilbara Minerals' : lower.includes('bhp') ? 'BHP Group' : 'WA1 Resources';
-        const targetPrice = lower.includes('pls') ? '$2.85' : lower.includes('bhp') ? '$60.02' : '$14.20';
-        const targetStatus = lower.includes('pls') ? '[C:10] GREEN LIGHT (Score 96.0)' : lower.includes('bhp') ? '[C:9] SNIPER (Score 92.4)' : '[C:8] COILING (Score 86.5)';
-        setMessages(prev => [...prev, {
-          id: String(Date.now() + 1),
-          sender: 'copilot',
-          timestamp: new Date().toLocaleTimeString(),
-          title: `Forensic Quant Analysis: ${targetTicker} (${targetName})`,
-          badge: targetStatus,
-          content: `Analyzed ${targetTicker} against the Rule 53 5-Pillar Kinematics Matrix and Rule 30 Two-Stage Pipeline. Kinematics are constructive with positive 3-bar MACD slope and expanding RSI velocity. Sizing is governed by 0.50x Half-Kelly with 2% slippage protection collar.`,
-          metrics: [
-            { label: 'Current Price', value: `${targetPrice} AUD` },
-            { label: 'Quant Matrix Status', value: targetStatus },
-            { label: 'Rule 24 Entry Limit', value: `Capped at price * 1.02` },
-            { label: 'Anti-Churn Stop', value: 'ATR Chandelier (-15% Min Floor)' }
-          ]
-        }]);
+      } else if (/^(?:[a-z]{2,6}:)?[a-z0-9]{2,5}$/i.test(query)) {
+        setMessages(prev => [...prev, buildTickerAuditMessage(query)]);
       } else {
         setMessages(prev => [...prev, {
           id: String(Date.now() + 1),
@@ -1284,7 +1439,7 @@ export default function AICopilotView({
           timestamp: new Date().toLocaleTimeString(),
           title: 'Copilot Telemetry & Analysis Response',
           badge: 'FastMCP State Clean',
-          content: `Query analyzed against active tenant state: "${query}". System kinematics and risk gates are nominal. Triple database failover (Supabase → Neon → SQLite) is primed with 0 pool starvation. Rule 19 tenant isolation is strictly preserved.`,
+          content: `Query analyzed against active tenant state: "${query}". Tip: enter a ticker symbol (e.g. PLS) or select a directive from the dropdown to inspect live radar, portfolio health, learning evidence, or V157.13 Email Intel.`,
         }]);
       }
     }, 150);
@@ -1297,11 +1452,24 @@ export default function AICopilotView({
 
   // Manual Override Trigger
   const handleTriggerOverride = (action) => {
+    const cleanTicker = String(selectedTickerOverride || '').trim().toUpperCase();
+    if (!cleanTicker || cleanTicker.includes('-____')) {
+      setMessages(prev => [...prev, {
+        id: String(Date.now() + 1),
+        sender: 'copilot',
+        timestamp: new Date().toLocaleTimeString(),
+        title: 'Enter a Ticker Symbol First',
+        badge: 'Ticker Required',
+        content: `Type a ticker symbol (e.g. PLS, BHP, or FAU) in the 1-Tap Manual Override field before staging ${action}.`
+      }]);
+      return;
+    }
+
     const userMsg = {
       id: String(Date.now()),
       sender: 'user',
       timestamp: new Date().toLocaleTimeString(),
-      content: `Stage ${action} override on ${selectedTickerOverride}.`
+      content: `Stage ${action} override on ${cleanTicker}.`
     };
     setMessages(prev => [...prev, userMsg]);
     setIsProcessing(true);
@@ -1312,12 +1480,12 @@ export default function AICopilotView({
         id: String(Date.now() + 1),
         sender: 'copilot',
         timestamp: new Date().toLocaleTimeString(),
-        title: `Override Staged: ${selectedTickerOverride} ➔ ${action}`,
+        title: `Override Staged: ${cleanTicker} ➔ ${action}`,
         badge: 'Double-Confirmed',
-        content: `Dispatched FastMCP tool call: apply_manual_override('${selectedTickerOverride}', '${action}'). State registered in Col 16. Google Sheets Sentinel loop will execute with 2% slippage protection (limit <= price * 1.02).`,
-        actionResult: `${selectedTickerOverride} set to ${action}`
+        content: `Dispatched FastMCP tool call: apply_manual_override('${cleanTicker}', '${action}'). State registered in Col 16. Google Sheets Sentinel loop will execute with Rule 23/74 Adaptive ATR chase collar.`,
+        actionResult: `${cleanTicker} set to ${action}`
       }]);
-    }, 600);
+    }, 150);
   };
 
   // Reset Breakers / Un-Halt
@@ -1676,8 +1844,7 @@ export default function AICopilotView({
                       for (const group of DEFAULT_COMMANDS) {
                         const found = group.items.find(item => item.id === val);
                         if (found) {
-                          setInputQuery(found.query);
-                          setInspectedPromptId(val);
+                          applyQueryWithPlaceholderFocus(found.query, val);
                           break;
                         }
                       }
@@ -1857,7 +2024,7 @@ export default function AICopilotView({
                     if (inputQuery.trim().length > 0) setShowTypingAssistance(true);
                   }}
                   onKeyDown={handleInputKeyDown}
-                  placeholder="Ask Copilot: type a command, ticker (e.g. ASX:PLS), or select from dropdown..."
+                  placeholder="Ask Copilot: type a command, ticker (e.g. PLS), or select from dropdown..."
                   className={`flex-1 rounded-xl px-3 py-2 text-xs focus:outline-none transition font-sans ${
                     isLight 
                       ? 'bg-slate-100 border border-slate-300 text-slate-900 focus:border-cyan-500' 
@@ -1901,18 +2068,35 @@ export default function AICopilotView({
             </p>
 
             <div className="space-y-2 max-h-[260px] overflow-y-auto custom-scroll pr-1">
-              {sentinelThoughts.slice(-3).reverse().map((item, idx) => (
-                <div key={idx} className="p-2 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1 text-xs">
+              {sentinelThoughts.length > 0 ? (
+                sentinelThoughts.slice(-3).reverse().map((item, idx) => (
+                  <div key={idx} className="p-2 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-mono text-slate-400">{item.time}</span>
+                      <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-slate-900 text-cyan-300 border border-slate-700">
+                        {item.badge}
+                      </span>
+                    </div>
+                    <div className="font-semibold text-slate-200 text-[11px] leading-tight">{item.title}</div>
+                    <div className="text-[10px] text-slate-400 leading-normal">{item.desc}</div>
+                  </div>
+                ))
+              ) : (
+                <div className="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1 text-xs">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-mono text-slate-400">{item.time}</span>
-                    <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-slate-900 text-cyan-300 border border-slate-700">
-                      {item.badge}
+                    <span className="text-[10px] font-mono text-slate-400">Live Feed</span>
+                    <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-slate-900 text-slate-300 border border-slate-700">
+                      {sentinelDaemonStatus || 'STANDBY'}
                     </span>
                   </div>
-                  <div className="font-semibold text-slate-200 text-[11px] leading-tight">{item.title}</div>
-                  <div className="text-[10px] text-slate-400 leading-normal">{item.desc}</div>
+                  <div className="font-semibold text-slate-200 text-[11px] leading-tight">
+                    Awaiting Next Live Sentinel Event
+                  </div>
+                  <div className="text-[10px] text-slate-400 leading-normal">
+                    Connected to /api/v2/sentinel/status. Zero synthetic placeholder events displayed (Rule 27/78).
+                  </div>
                 </div>
-              ))}
+              )}
             </div>
 
             <button
@@ -1969,22 +2153,28 @@ export default function AICopilotView({
               <span className="text-[10px] font-mono text-amber-300">Rule 24 Collar</span>
             </div>
             <p className="text-[11px] text-slate-400">
-              Injected directly into server state register. Captured by Google Sheets Sentinel on next 5-min tick with 2% slippage cap.
+              Enter any ticker symbol (no exchange prefix required). Captured by Sentinel with Rule 23/74 Adaptive ATR chase collar.
             </p>
 
             <div className="space-y-2">
               <div>
-                <label className="text-[10px] uppercase font-semibold text-slate-400">Select Target Ticker</label>
-                <select 
-                  value={selectedTickerOverride} 
-                  onChange={(e) => setSelectedTickerOverride(e.target.value)}
-                  className="w-full mt-1 bg-slate-950 border border-slate-700 rounded-xl p-2 text-xs text-white font-mono"
-                >
-                  <option value="ASX:BHP">ASX:BHP — BHP Group</option>
-                  <option value="ASX:PLS">ASX:PLS — Pilbara Minerals</option>
-                  <option value="ASX:WA1">ASX:WA1 — WA1 Resources</option>
-                  <option value="ASX:DRO">ASX:DRO — Droneshield</option>
-                </select>
+                <label className="text-[10px] uppercase font-semibold text-slate-400">Target Ticker</label>
+                <input
+                  type="text"
+                  list="copilot-live-tickers"
+                  value={selectedTickerOverride}
+                  onChange={(e) => setSelectedTickerOverride(e.target.value.toUpperCase())}
+                  placeholder="-____"
+                  aria-label="Target Ticker"
+                  className="w-full mt-1 bg-slate-950 border border-slate-700 rounded-xl p-2 text-xs text-white font-mono placeholder-slate-500 focus:outline-none focus:border-cyan-400"
+                />
+                <datalist id="copilot-live-tickers">
+                  {liveKnownTickers.map((t) => (
+                    <option key={t.ticker} value={t.ticker}>
+                      {t.name} ({t.source})
+                    </option>
+                  ))}
+                </datalist>
               </div>
 
               <div className="grid grid-cols-3 gap-2 pt-1 font-mono text-xs">
@@ -2276,9 +2466,11 @@ export default function AICopilotView({
                       <button
                         type="button"
                         onClick={() => {
-                          setInputQuery(activeInspectedPrompt.query);
-                          setSelectedCommand(activeInspectedPrompt.id.startsWith('cmd-') ? activeInspectedPrompt.id : '');
                           setIsHelpModalOpen(false);
+                          applyQueryWithPlaceholderFocus(
+                            activeInspectedPrompt.query,
+                            activeInspectedPrompt.id.startsWith('cmd-') ? activeInspectedPrompt.id : ''
+                          );
                         }}
                         className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs font-mono border border-slate-700 transition"
                       >

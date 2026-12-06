@@ -506,7 +506,7 @@ export default function App() {
                   title="Full Webpage Mode (Complete Enclave, Google Sheets Auto-Builder &amp; Multi-Tab Desk)"
                 >
                   <Monitor className="w-3.5 h-3.5" />
-                  <span className="inline">Webpage</span>
+                  <span className="inline">Standard</span>
                 </button>
 
                 <button
@@ -702,18 +702,19 @@ export default function App() {
                 <span>Start Trading Runway (4-Step)</span>
               </button>
 
-              {/* AI Copilot Quick Jump Button (Cockpit Sub-Bar) */}
+              {/* Switch to Standard Mode / AI Copilot Quick Jump Button (Cockpit Sub-Bar) */}
               <button
                 type="button"
                 onClick={() => {
                   setLayoutMode('STANDARD');
                   setActiveMainTab('AI_COPILOT');
+                  try { localStorage.setItem('titan_layout_mode', 'STANDARD'); } catch (e) {}
                 }}
                 className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-xs font-mono font-bold shadow-sm transition"
-                title="Open TITAN AI Copilot Command Desk"
+                title="Switch from Pro Cockpit back to Standard Mode (AI Copilot OS & Quant Controls)"
               >
-                <Bot className="w-3.5 h-3.5 text-cyan-400" />
-                <span>AI Copilot</span>
+                <Monitor className="w-3.5 h-3.5 text-cyan-400" />
+                <span>Switch to Standard Mode</span>
               </button>
 
               {/* Cockpit Mode Toggle (Graphical View vs High-Density React Grid) */}
@@ -806,6 +807,12 @@ export default function App() {
               onOpenAIAnalyst={() => {
                 setLayoutMode('STANDARD');
                 setActiveMainTab('AI_TERMINAL');
+                try { localStorage.setItem('titan_layout_mode', 'STANDARD'); } catch (e) {}
+              }}
+              onSwitchToStandard={() => {
+                setLayoutMode('STANDARD');
+                setActiveMainTab('AI_COPILOT');
+                try { localStorage.setItem('titan_layout_mode', 'STANDARD'); } catch (e) {}
               }}
               onLogout={handleLogout}
             />

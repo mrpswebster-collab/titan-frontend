@@ -64,6 +64,7 @@ export default function ProCockpitView({
   stagedNotification,
   onStageOrder,
   onOpenAIAnalyst,
+  onSwitchToStandard,
   onLogout
 }) {
   const isAdminSession = Boolean(
@@ -240,8 +241,19 @@ export default function ProCockpitView({
             </button>
           </div>
 
-          {/* Right: Quick Action Launchers (1-Click Google Sheets Auto-Builder & AI Hub) */}
+          {/* Right: Quick Action Launchers (1-Click Standard Mode, Google Sheets Auto-Builder & AI Hub) */}
           <div className="flex flex-wrap items-center gap-2">
+            {onSwitchToStandard && (
+              <button
+                type="button"
+                onClick={onSwitchToStandard}
+                className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/50 text-cyan-200 text-xs font-mono font-bold transition"
+                title="Exit Pro Cockpit and return to Standard Mode (AI Copilot OS & Quant Controls)"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                <span>Switch to Standard Mode</span>
+              </button>
+            )}
             <button
               onClick={() => {
                 setEditingWorkbook(null);

@@ -218,6 +218,13 @@ export const MOCK_FLEET_DATA = {
       max_price: 1.0,
       harvest_mode: 'HARVEST_50',
       harvest_trigger_gain_pct: 100,
+      wins: 4,
+      losses: 2,
+      totalClosedTrades: 6,
+      winRatePct: 66.7,
+      openWinners: 1,
+      openLosers: 0,
+      openWinRatePct: 100.0,
     },
     {
       id: 'ai-trader-workbook',
@@ -233,6 +240,13 @@ export const MOCK_FLEET_DATA = {
       min_price: 0.05,
       max_price: 2.5,
       harvest_mode: 'HOLD_100_COMPOUND',
+      wins: 5,
+      losses: 3,
+      totalClosedTrades: 8,
+      winRatePct: 62.5,
+      openWinners: 2,
+      openLosers: 0,
+      openWinRatePct: 100.0,
     },
     {
       id: '100-asx-workbook',
@@ -249,6 +263,13 @@ export const MOCK_FLEET_DATA = {
       max_price: 500.0,
       harvest_mode: 'HARVEST_50',
       harvest_trigger_gain_pct: 50,
+      wins: 3,
+      losses: 1,
+      totalClosedTrades: 4,
+      winRatePct: 75.0,
+      openWinners: 1,
+      openLosers: 0,
+      openWinRatePct: 100.0,
     },
     {
       id: 'special-workbook',
@@ -264,6 +285,13 @@ export const MOCK_FLEET_DATA = {
       min_price: 0.1,
       max_price: 5.0,
       harvest_mode: 'HARVEST_50',
+      wins: 2,
+      losses: 2,
+      totalClosedTrades: 4,
+      winRatePct: 50.0,
+      openWinners: 1,
+      openLosers: 1,
+      openWinRatePct: 50.0,
     },
   ],
   holdings: [
@@ -413,6 +441,111 @@ export const MOCK_INCEPTION_RECORDS = [
     plPct: 190.0,
   },
 ];
+
+export const MOCK_LEARNING_SUMMARY = {
+  status: 'success',
+  generated_at: new Date().toISOString(),
+  inception: {
+    total_tracked: 24,
+    winners_25_pct: 7,
+    multi_baggers_100_pct: 2,
+    failed_breakouts: 5,
+    verified_vol_win_rate_pct: 68.4,
+    unverified_vol_win_rate_pct: 22.2,
+    cohorts: {
+      TAKEN: {
+        count: 14,
+        winners_25_pct: 6,
+        multi_baggers_100_pct: 2,
+        failed_breakouts: 3,
+        win_rate_25_pct: 42.9,
+      },
+      BLOCKED_ALL: {
+        count: 10,
+        winners_25_pct: 1,
+        multi_baggers_100_pct: 0,
+        failed_breakouts: 2,
+        win_rate_25_pct: 10.0,
+      },
+      by_entry_status: {
+        TAKEN: 14,
+        BLOCKED_UNVERIFIED_VOL: 6,
+        BLOCKED_STRETCH: 4,
+      },
+    },
+    winner_centroids: {
+      winners_25_pct: {
+        sample_size: 7,
+        vol_mult: { mean: 2.45 },
+        cmf: { mean: 0.18 },
+        roc_5d: { mean: 9.4 },
+        slope_3bar: { mean: 0.014 },
+      },
+      multi_baggers_100_pct: {
+        sample_size: 2,
+        vol_mult: { mean: 3.1 },
+        cmf: { mean: 0.24 },
+        roc_5d: { mean: 14.2 },
+        slope_3bar: { mean: 0.022 },
+      },
+    },
+  },
+  calibrator: {
+    current_params: {
+      vol_mult_min: 1.5,
+      chandelier_atr_mult: 5.0,
+      kelly_fraction: 0.5,
+      max_ema20_stretch_pct: 8.0,
+    },
+    param_bounds: {
+      vol_mult_min: [1.5, 3.0],
+      chandelier_atr_mult: [3.5, 6.0],
+      kelly_fraction: [0.25, 0.5],
+      max_ema20_stretch_pct: [8.0, 15.0],
+    },
+    min_sample_overall: 30,
+    min_sample_chandelier: 50,
+    resolved_signals_count: 12,
+    ready_overall: false,
+    ready_chandelier: false,
+  },
+  fleet_closed: {
+    wins: 14,
+    losses: 8,
+    total_closed_trades: 22,
+    win_rate_pct: 63.6,
+  },
+  lessons: [
+    {
+      id: 'verified_volume_edge',
+      title: 'Verified Volume (>=1.5x) Outperforms Unverified Breakouts',
+      category: 'VOLUME_CONFIRMATION',
+      evidence: 'Verified volume setups achieved 68.4% hit rate vs 22.2% on unverified (Vol: N/A) entries.',
+      status: 'PROVEN',
+    },
+    {
+      id: 'near_miss_discipline',
+      title: 'Near-Miss Entry Gates Filtered Weak Follow-Through',
+      category: 'ENTRY_GATING',
+      evidence: '14 TAKEN signals produced 6 +25% winners vs 1 across 10 BLOCKED near-misses.',
+      status: 'PROVEN',
+    },
+    {
+      id: 'walk_forward_sample_gate',
+      title: 'Walk-Forward Calibrator Collecting Resolved Samples',
+      category: 'AUTO_CALIBRATION',
+      evidence: '12/30 resolved signals toward general parameter tuning; 12/50 toward Chandelier ATR tuning.',
+      status: 'COLLECTING_DATA',
+    },
+    {
+      id: 'closed_win_loss_discipline',
+      title: 'Consolidated ASX 4-Workbook Closed Win/Loss Discipline',
+      category: 'EXIT_DISCIPLINE',
+      evidence: '14W / 8L (63.6% win rate) across 22 closed ASX trades under 5-Gate Anti-Churn Exit Shield.',
+      status: 'PROVEN',
+    },
+  ],
+};
 
 export const MOCK_SENTINEL_STATUS = {
   is_running: true,
@@ -610,6 +743,16 @@ export function setupHermeticHarness(customOverrides = {}) {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
       });
+    }
+
+    if (url.includes('/api/v2/intelligence/learning-summary')) {
+      return new Response(
+        JSON.stringify(customOverrides.learningSummary || MOCK_LEARNING_SUMMARY),
+        {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }
+      );
     }
 
     if (url.includes('/api/ticker/') && url.includes('/analytics')) {

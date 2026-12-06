@@ -30,6 +30,7 @@ import {
   ChevronDown,
   Clock
 } from 'lucide-react';
+import { useFleetPortfolio, useLearningSummary } from '../hooks';
 
 const API_BASE = 'https://asx-quant-brain.onrender.com';
 
@@ -37,6 +38,16 @@ const DEFAULT_COMMANDS = [
   {
     category: '🎯 Quant & Kinematics (Rule 53)',
     items: [
+      {
+        id: 'cmd-learning-summary',
+        label: '🧠 What Has Titan Learnt About Trading?',
+        query: 'What has Titan learnt about trading? Summarize live win/loss ratio, verified volume edge, near-miss cohorts, and walk-forward calibration.',
+        badge: 'Learning AI',
+        rule: 'Rule 23 / Rule 71 Empirical Learning Engine',
+        actionType: 'LEARNING_SUMMARY',
+        description: 'Reads live empirical evidence from the Day-0 Signal Inception ledger, Verified vs Unverified Volume win rates, TAKEN vs BLOCKED near-miss cohorts, Walk-Forward sample gates (30 / 50), and consolidated ASX Win/Loss ratios.',
+        expectedOutput: 'Plain-English trading lessons, verified volume win-rate edge, TAKEN vs BLOCKED cohort stats, calibrator sample progress, and live closed/open Win/Loss ratio.'
+      },
       {
         id: 'cmd-sentinel-stream',
         label: '🧠 Inspect Live Sentinel Autonomous Stream (Why is the system waiting?)',
@@ -441,23 +452,260 @@ export default function AICopilotView({
     }
   ]);
 
+  // Live Fleet Portfolio & Empirical Learning Telemetry (Zero-Fake-Data Law: Rule 27/78)
+  const {
+    data: fleetData,
+    workbooks: fleetWorkbooks,
+    holdings: fleetHoldings,
+    isLoading: fleetLoading
+  } = useFleetPortfolio(userSession?.idToken);
+
+  const {
+    data: learningSummary,
+    inception: learningInception,
+    calibrator: learningCalibrator,
+    fleetClosed: learningFleetClosed,
+    lessons: learningLessons,
+    isLoading: learningLoading
+  } = useLearningSummary(userSession?.idToken);
+
+  const liveFleetMetrics = useMemo(() => {
+    const allWb = fleetWorkbooks.find(w => w.id === 'ALL') || fleetWorkbooks[0] || null;
+    if (!allWb) {
+      return {
+        hasLiveData: false,
+        siloName: userSession?.name || 'ASX 4-Workbook Consolidated (US excl.)',
+        equity: null,
+        cash: null,
+        invested: null,
+        exposurePct: null,
+        openPositions: null,
+        wins: 0,
+        losses: 0,
+        totalClosedTrades: 0,
+        winRatePct: null,
+        openWinners: 0,
+        openLosers: 0,
+        openWinRatePct: null,
+        equityText: fleetLoading ? 'Syncing...' : '—',
+        cashText: fleetLoading ? 'Syncing...' : '—',
+        exposureText: fleetLoading ? 'Syncing...' : '—',
+        openPositionsText: fleetLoading ? 'Syncing...' : '—',
+        closedWinLossText: fleetLoading ? 'Syncing...' : '0 closed trades',
+        openHitRateText: fleetLoading ? 'Syncing...' : '—'
+      };
+    }
+
+    const equity = Number(allWb.equity ?? 0);
+    const cash = Number(allWb.cash ?? 0);
+    const invested = Math.max(0, equity - cash);
+    const exposurePct = equity > 0 ? (invested / equity) * 100 : 0;
+    const openPositions = Number(allWb.openPositions ?? fleetHoldings.length ?? 0);
+
+    const wins = Number(allWb.wins ?? 0);
+    const losses = Number(allWb.losses ?? 0);
+    const totalClosedTrades = Number(allWb.totalClosedTrades ?? (wins + losses));
+    const winRatePct = allWb.winRatePct !== undefined && allWb.winRatePct !== null
+      ? Number(allWb.winRatePct)
+      : totalClosedTrades > 0
+        ? Number(((wins / totalClosedTrades) * 100).toFixed(1))
+        : null;
+
+    let liveOpenWinners = 0;
+    let liveOpenLosers = 0;
+    fleetHoldings.forEach((pos) => {
+      const units = Number(pos.units || 0);
+      const avgCost = Number(pos.avgCost || pos.entryPrice || 0);
+      const livePrice = Number(pos.livePrice || pos.price || 0);
+      const cb = Number(pos.costBasis || (units * avgCost));
+      const mv = Number(pos.marketValue || (units * livePrice));
+      const pl = pos.plDollar !== undefined ? Number(pos.plDollar) : (mv - cb);
+      if (pl > 0) liveOpenWinners += 1;
+      else if (pl < 0) liveOpenLosers += 1;
+    });
+
+    const openWinners = fleetHoldings.length > 0 ? liveOpenWinners : Number(allWb.openWinners ?? 0);
+    const openLosers = fleetHoldings.length > 0 ? liveOpenLosers : Number(allWb.openLosers ?? 0);
+    const openWinRatePct = fleetHoldings.length > 0
+      ? Number(((liveOpenWinners / fleetHoldings.length) * 100).toFixed(1))
+      : allWb.openWinRatePct !== undefined && allWb.openWinRatePct !== null
+        ? Number(allWb.openWinRatePct)
+        : (openWinners + openLosers) > 0
+          ? Number(((openWinners / (openWinners + openLosers)) * 100).toFixed(1))
+          : null;
+
+    const fmtAud = (val) => `AUD $${Number(val).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+    return {
+      hasLiveData: true,
+      siloName: allWb.name || 'ASX 4-Workbook Consolidated',
+      equity,
+      cash,
+      invested,
+      exposurePct,
+      openPositions,
+      wins,
+      losses,
+      totalClosedTrades,
+      winRatePct,
+      openWinners,
+      openLosers,
+      openWinRatePct,
+      equityText: fmtAud(equity),
+      cashText: fmtAud(cash),
+      exposureText: `${exposurePct.toFixed(1)}% (Cap 85%)`,
+      openPositionsText: `${openPositions} Open (ASX 4-Workbook Fleet)`,
+      closedWinLossText: totalClosedTrades > 0 && winRatePct !== null
+        ? `${winRatePct.toFixed(1)}% (${wins}W / ${losses}L)`
+        : '0 closed trades',
+      openHitRateText: openWinRatePct !== null
+        ? `${openWinners}W / ${openLosers}L (${openWinRatePct.toFixed(1)}% Open)`
+        : '—'
+    };
+  }, [fleetWorkbooks, fleetHoldings, fleetLoading, userSession?.name]);
+
+  const liveFleetRef = useRef(liveFleetMetrics);
+  liveFleetRef.current = liveFleetMetrics;
+
+  const learningStateRef = useRef({
+    summary: learningSummary,
+    inception: learningInception,
+    calibrator: learningCalibrator,
+    fleetClosed: learningFleetClosed,
+    lessons: learningLessons,
+    isLoading: learningLoading
+  });
+  learningStateRef.current = {
+    summary: learningSummary,
+    inception: learningInception,
+    calibrator: learningCalibrator,
+    fleetClosed: learningFleetClosed,
+    lessons: learningLessons,
+    isLoading: learningLoading
+  };
+
+  const buildWelcomeMetrics = (fm) => ([
+    { label: 'Active Fleet', value: fm.hasLiveData ? `${fm.siloName} (US excl.)` : (fm.siloName || 'Syncing...') },
+    { label: 'Total Net Equity', value: fm.equityText },
+    { label: 'Liquid Cash Pot', value: fm.cashText },
+    { label: 'Capital Exposure', value: fm.exposureText },
+    { label: 'Closed Win/Loss Ratio', value: fm.closedWinLossText },
+    { label: 'Open Hit Rate', value: fm.openHitRateText }
+  ]);
+
+  const buildPortfolioHealthMessage = () => {
+    const fm = liveFleetRef.current;
+    const isSafe = fm.exposurePct === null || fm.exposurePct <= 85;
+    return {
+      id: String(Date.now() + 1),
+      sender: 'copilot',
+      timestamp: new Date().toLocaleTimeString(),
+      title: 'Live Consolidated ASX Fleet Health (US Excluded)',
+      badge: fm.hasLiveData ? (isSafe ? 'ASIC / SEC 15c3-5 Compliant' : 'Exposure Warning > 85%') : 'Syncing Live Ledger',
+      content: fm.hasLiveData
+        ? `Live 4-workbook ASX AUD consolidated telemetry (US workbook excluded). Net equity is ${fm.equityText} with ${fm.cashText} liquid cash and ${fm.exposurePct.toFixed(1)}% capital exposure.`
+        : 'Synchronizing live consolidated ASX fleet metrics from /api/v2/portfolio/fleet. No placeholder balances are displayed (Rule 27/78).',
+      metrics: [
+        { label: 'Total Net Equity', value: fm.equityText },
+        { label: 'Liquid Cash Pot', value: fm.cashText },
+        { label: 'Capital Exposure', value: fm.exposureText },
+        { label: 'Open Positions', value: fm.openPositionsText },
+        { label: 'Closed Win/Loss Ratio', value: fm.closedWinLossText },
+        { label: 'Open Hit Rate', value: fm.openHitRateText },
+        { label: 'Breaker Status', value: breakerHalted ? 'HALTED' : 'UN-HALTED (Active)' }
+      ]
+    };
+  };
+
+  const buildLearningSummaryMessage = () => {
+    const fm = liveFleetRef.current;
+    const ls = learningStateRef.current;
+    const inc = ls.inception || {};
+    const cal = ls.calibrator || {};
+    const fc = ls.fleetClosed || {};
+    const lessonsList = Array.isArray(ls.lessons) ? ls.lessons : [];
+
+    const fmtPct = (v) => (v !== null && v !== undefined && !isNaN(Number(v)) ? `${Number(v).toFixed(1)}%` : '—');
+    const resolved = Number(cal.resolved_signals_count ?? 0);
+    const minOverall = Number(cal.min_sample_overall ?? 30);
+    const minChandelier = Number(cal.min_sample_chandelier ?? 50);
+
+    const taken = inc?.cohorts?.TAKEN || {};
+    const blocked = inc?.cohorts?.BLOCKED_ALL || {};
+    const closedWins = Number(fc.wins ?? fm.wins ?? 0);
+    const closedLosses = Number(fc.losses ?? fm.losses ?? 0);
+    const closedTotal = Number(fc.total_closed_trades ?? fm.totalClosedTrades ?? (closedWins + closedLosses));
+    const closedWr = fc.win_rate_pct !== undefined && fc.win_rate_pct !== null
+      ? Number(fc.win_rate_pct)
+      : fm.winRatePct;
+    const closedWlDisplay = closedTotal > 0 && closedWr !== null
+      ? `${closedWr.toFixed(1)}% (${closedWins}W / ${closedLosses}L)`
+      : '0 closed trades';
+
+    const params = cal.current_params || {};
+    const centroid25 = inc?.winner_centroids?.winners_25_pct || {};
+    const centroidVol = centroid25?.vol_mult?.mean;
+    const centroidCmf = centroid25?.cmf?.mean;
+
+    return {
+      id: String(Date.now() + 1),
+      sender: 'copilot',
+      timestamp: new Date().toLocaleTimeString(),
+      title: '🧠 What Titan Has Learnt About Trading (Live Empirical Telemetry)',
+      badge: ls.summary ? `${Number(inc.total_tracked ?? 0)} Signals Tracked` : (ls.isLoading ? 'Syncing...' : 'Live Standby'),
+      content: ls.summary
+        ? `Synthesized live evidence across ${Number(inc.total_tracked ?? 0)} Day-0 signals and the 4 consolidated ASX workbooks (US excluded). Walk-Forward sample gate is at ${resolved}/${minOverall} overall (${resolved}/${minChandelier} Chandelier).`
+        : 'Synchronizing live empirical learning summary from /api/v2/intelligence/learning-summary.',
+      metrics: [
+        { label: 'Verified Vol (>=1.5x) Win Rate', value: fmtPct(inc.verified_vol_win_rate_pct) },
+        { label: 'Unverified Vol (N/A) Win Rate', value: fmtPct(inc.unverified_vol_win_rate_pct) },
+        { label: 'TAKEN vs BLOCKED Cohorts', value: `${Number(taken.count ?? 0)} Taken (${fmtPct(taken.win_rate_25_pct)}) / ${Number(blocked.count ?? 0)} Blocked (${fmtPct(blocked.win_rate_25_pct)})` },
+        { label: 'Walk-Forward Sample Gate', value: `${resolved} / ${minOverall} Overall • ${resolved} / ${minChandelier} Chandelier` },
+        { label: 'Closed Win/Loss Ratio', value: closedWlDisplay },
+        { label: 'Open Hit Rate (ASX Fleet)', value: fm.openHitRateText },
+        {
+          label: '+25% Winner Centroid (Day-0)',
+          value: centroidVol !== undefined && centroidVol !== null
+            ? `Vol ${Number(centroidVol).toFixed(2)}x • CMF ${centroidCmf !== undefined && centroidCmf !== null ? Number(centroidCmf).toFixed(3) : '—'}`
+            : '—'
+        },
+        {
+          label: 'Bounded Params (Vol / ATR)',
+          value: params.vol_mult_min !== undefined
+            ? `Vol >= ${Number(params.vol_mult_min).toFixed(2)}x • ATR ${Number(params.chandelier_atr_mult ?? 5.0).toFixed(1)}x`
+            : '—'
+        }
+      ],
+      lessons: lessonsList
+    };
+  };
+
   // Messages log
-  const [messages, setMessages] = useState([
+  const [messages, setMessages] = useState(() => [
     {
       id: 'init-1',
       sender: 'copilot',
       timestamp: new Date().toLocaleTimeString(),
       title: 'TITAN AI Copilot Active (V156 Core)',
       badge: 'FastMCP Bridge Online',
-      content: 'Welcome to the **TITAN AI Copilot**. I am directly integrated with your live multi-tenant state machine, the Google Sheets Sentinel loop, and the Two-Stage AI pipeline.',
-      metrics: [
-        { label: 'Active Silo', value: userSession?.name || 'AI_trader_ ASX QUANT V125' },
-        { label: 'Cash Pot', value: '$100,000.00' },
-        { label: 'Exposure', value: '38.4% (Cap 85%)' },
-        { label: 'Sovereign Gate', value: 'Law 0 & 2% Collar Active' }
-      ]
+      content: 'Welcome to the **TITAN AI Copilot**. I am directly integrated with your live consolidated ASX fleet ledger (US workbook excluded), Day-0 learning telemetry, and Two-Stage AI pipeline.',
+      metrics: buildWelcomeMetrics(liveFleetMetrics)
     }
   ]);
+
+  // Keep welcome card synced with live fleet data as soon as /api/v2/portfolio/fleet resolves
+  useEffect(() => {
+    setMessages(prev =>
+      prev.map(m =>
+        m.id === 'init-1'
+          ? {
+              ...m,
+              metrics: buildWelcomeMetrics(liveFleetMetrics)
+            }
+          : m
+      )
+    );
+  }, [liveFleetMetrics]);
 
   // Auto-scroll chat
   useEffect(() => {
@@ -468,7 +716,21 @@ export default function AICopilotView({
 
   // Execute quick prompt
   const handleQuickPrompt = (type) => {
-    if (type === 'radar') {
+    if (type === 'learning') {
+      const userMsg = {
+        id: String(Date.now()),
+        sender: 'user',
+        timestamp: new Date().toLocaleTimeString(),
+        content: '🧠 What has Titan learnt about trading?'
+      };
+      setMessages(prev => [...prev, userMsg]);
+      setIsProcessing(true);
+
+      setTimeout(() => {
+        setIsProcessing(false);
+        setMessages(prev => [...prev, buildLearningSummaryMessage()]);
+      }, 150);
+    } else if (type === 'radar') {
       const userMsg = {
         id: String(Date.now()),
         sender: 'user',
@@ -506,21 +768,8 @@ export default function AICopilotView({
 
       setTimeout(() => {
         setIsProcessing(false);
-        setMessages(prev => [...prev, {
-          id: String(Date.now() + 1),
-          sender: 'copilot',
-          timestamp: new Date().toLocaleTimeString(),
-          title: 'FastMCP: get_portfolio_health() Result',
-          badge: 'ASIC / SEC 15c3-5 Compliant',
-          content: 'Portfolio is fully balanced within SEC 15c3-5 and ASIC RG 265 capital constraints. No margin stress or cash pot depletion detected.',
-          metrics: [
-            { label: 'Liquid Cash Pot', value: '$100,000.00' },
-            { label: 'Capital Exposure', value: '38.4% (Safe)' },
-            { label: 'Open Positions', value: '4 / 10 Max' },
-            { label: 'Breaker Status', value: breakerHalted ? 'HALTED' : 'UN-HALTED (Active)' }
-          ]
-        }]);
-      }, 700);
+        setMessages(prev => [...prev, buildPortfolioHealthMessage()]);
+      }, 150);
     } else if (type === 'pipeline') {
       const userMsg = {
         id: String(Date.now()),
@@ -621,6 +870,17 @@ export default function AICopilotView({
       // Detection for question words / informational inquiries (must NEVER trigger manual trade overrides)
       const isQuestion = /(what|why|how|when|where|which|who|is\s+it|should\s+i|can\s+we|can\s+i|tell\s+me|explain|\?)/i.test(query);
 
+      // Detection for Titan Learning, Calibration, Win/Loss & Centroid queries
+      const isLearningQuery = (
+        lower.includes('learn') ||
+        lower.includes('learnt') ||
+        lower.includes('learned') ||
+        lower.includes('calibrat') ||
+        lower.includes('win rate') ||
+        lower.includes('win/loss') ||
+        lower.includes('centroid')
+      );
+
       // Detection for recommendation / screening / top target queries
       const isRecommendationQuery = (
         lower.includes('best') ||
@@ -670,7 +930,9 @@ export default function AICopilotView({
         lower.includes('intraday reasoning')
       );
 
-      if (isSentinelExplainability) {
+      if (isLearningQuery) {
+        setMessages(prev => [...prev, buildLearningSummaryMessage()]);
+      } else if (isSentinelExplainability) {
         setMessages(prev => [...prev, {
           id: String(Date.now() + 1),
           sender: 'copilot',
@@ -743,21 +1005,8 @@ export default function AICopilotView({
             { label: 'EMA20 Stretch', value: '+3.2% (Safe <= 8%)' }
           ]
         }]);
-      } else if (lower.includes('health') || lower.includes('margin') || lower.includes('exposure')) {
-        setMessages(prev => [...prev, {
-          id: String(Date.now() + 1),
-          sender: 'copilot',
-          timestamp: new Date().toLocaleTimeString(),
-          title: 'FastMCP: get_portfolio_health() Result',
-          badge: 'ASIC / SEC 15c3-5 Compliant',
-          content: 'Portfolio is fully balanced within SEC 15c3-5 and ASIC RG 265 capital constraints. No margin stress or cash pot depletion detected.',
-          metrics: [
-            { label: 'Liquid Cash Pot', value: '$100,000.00' },
-            { label: 'Capital Exposure', value: '38.4% (Safe)' },
-            { label: 'Open Positions', value: '4 / 10 Max' },
-            { label: 'Breaker Status', value: breakerHalted ? 'HALTED' : 'UN-HALTED (Active)' }
-          ]
-        }]);
+      } else if (lower.includes('health') || lower.includes('margin') || lower.includes('exposure') || lower.includes('cash pot') || lower.includes('equity')) {
+        setMessages(prev => [...prev, buildPortfolioHealthMessage()]);
       } else if (lower.includes('kelly') || lower.includes('sizing') || lower.includes('parcel')) {
         setMessages(prev => [...prev, {
           id: String(Date.now() + 1),
@@ -933,7 +1182,7 @@ export default function AICopilotView({
           content: `Query analyzed against active tenant state: "${query}". System kinematics and risk gates are nominal. Triple database failover (Supabase → Neon → SQLite) is primed with 0 pool starvation. Rule 19 tenant isolation is strictly preserved.`,
         }]);
       }
-    }, 700);
+    }, 150);
   };
 
   const handleQuerySubmit = (e) => {
@@ -1108,6 +1357,25 @@ export default function AICopilotView({
                     </div>
                   )}
 
+                  {/* Optional Empirical Trading Lessons */}
+                  {Array.isArray(msg.lessons) && msg.lessons.length > 0 && (
+                    <div className="space-y-1.5 pt-1 font-sans">
+                      {msg.lessons.map((lesson, idx) => (
+                        <div key={lesson.id || idx} className="p-2.5 rounded-xl bg-slate-950/75 border border-emerald-900/40 space-y-1">
+                          <div className="flex items-center justify-between gap-2 text-[11px]">
+                            <span className="font-bold text-emerald-300">{lesson.title}</span>
+                            {(lesson.status || lesson.category) && (
+                              <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-slate-900 text-cyan-300 border border-slate-700 shrink-0">
+                                {lesson.status || lesson.category}
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[11px] text-slate-300 leading-relaxed">{lesson.evidence}</div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
                   {/* Optional Targets Table */}
                   {msg.targets && (
                     <div className="space-y-1.5 font-mono text-[11px] pt-1">
@@ -1203,6 +1471,13 @@ export default function AICopilotView({
             isLight ? 'bg-slate-100 border-slate-200' : 'bg-[#0b1326] border-slate-800'
           }`}>
             <span className="text-[10px] font-mono uppercase text-slate-400">Quick:</span>
+            <button
+              onClick={() => handleQuickPrompt('learning')}
+              className="px-2.5 py-1 rounded-xl bg-emerald-950/80 hover:bg-emerald-900/80 text-emerald-200 border border-emerald-700/70 transition flex items-center gap-1 font-semibold"
+            >
+              <span>🧠</span>
+              <span>What Has Titan Learnt About Trading?</span>
+            </button>
             <button
               onClick={() => handleQuickPrompt('radar')}
               className="px-2.5 py-1 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1"

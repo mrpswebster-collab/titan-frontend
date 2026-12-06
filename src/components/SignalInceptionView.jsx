@@ -16,10 +16,11 @@ import {
   AlertTriangle,
   Award,
   Ban,
-  SlidersHorizontal
+  SlidersHorizontal,
+  Brain
 } from 'lucide-react';
 import { apiClient } from '../lib/apiClient';
-import { useInceptionLedger } from '../hooks';
+import { useInceptionLedger, useLearningSummary } from '../hooks';
 
 const ACTION_FILTERS = [
   { id: 'ALL', label: 'All Discovered' },
@@ -72,7 +73,42 @@ export default function SignalInceptionView({
   const [searchQuery, setSearchQuery] = useState('');
 
   const { data: inceptionData, records: hookRecords, isLoading, refetch: refetchInception } = useInceptionLedger(userSession?.idToken, selectedWorkbook);
+  const {
+    data: learningSummary,
+    inception: learningInception,
+    calibrator: learningCalibrator,
+    fleetClosed: learningFleetClosed,
+    lessons: learningLessons,
+    isLoading: learningLoading,
+    refetch: refetchLearning
+  } = useLearningSummary(userSession?.idToken);
   const loading = isLoading;
+
+  const formatPctOrDash = (val) => {
+    if (val === null || val === undefined || val === '' || isNaN(Number(val))) return '—';
+    return `${Number(val).toFixed(1)}%`;
+  };
+
+  const formatCentroidMean = (metric, digits = 2, suffix = '') => {
+    const raw = metric && typeof metric === 'object' ? metric.mean : metric;
+    if (raw === null || raw === undefined || raw === '' || isNaN(Number(raw))) return '—';
+    return `${Number(raw).toFixed(digits)}${suffix}`;
+  };
+
+  const resolvedCount = Number(learningCalibrator?.resolved_signals_count ?? 0);
+  const minSampleOverall = Number(learningCalibrator?.min_sample_overall ?? 30);
+  const minSampleChandelier = Number(learningCalibrator?.min_sample_chandelier ?? 50);
+  const overallProgressPct = Math.min(100, Math.round((resolvedCount / Math.max(1, minSampleOverall)) * 100));
+  const chandelierProgressPct = Math.min(100, Math.round((resolvedCount / Math.max(1, minSampleChandelier)) * 100));
+  const currentParams = learningCalibrator?.current_params || {};
+  const paramBounds = learningCalibrator?.param_bounds || {};
+
+  const cohorts = learningInception?.cohorts || {};
+  const takenCohort = cohorts?.TAKEN || {};
+  const blockedCohort = cohorts?.BLOCKED_ALL || {};
+  const centroids = learningInception?.winner_centroids || {};
+  const winners25Centroid = centroids?.winners_25_pct || {};
+  const multi100Centroid = centroids?.multi_baggers_100_pct || {};
 
   const records = useMemo(() => {
     let list = hookRecords || [];
@@ -111,6 +147,7 @@ export default function SignalInceptionView({
 
   const fetchInceptionLedger = () => {
     refetchInception();
+    refetchLearning();
   };
 
   const categorizeRecord = (rec) => {
@@ -244,6 +281,311 @@ export default function SignalInceptionView({
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-emerald-400' : ''}`} />
             <span>Sync Inception</span>
           </button>
+        </div>
+      </div>
+
+      {/* What Titan Has Learnt About Trading — Empirical Learning Intelligence Panel */}
+      <div className={`p-4 border-b space-y-4 ${
+        isLight ? 'bg-slate-50/90 border-slate-200' : 'bg-[#0b1324] border-slate-800'
+      }`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <div className="w-7 h-7 rounded-lg bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
+              <Brain className="w-4 h-4 text-cyan-400" />
+            </div>
+            <div>
+              <h3 className={`text-xs sm:text-sm font-bold flex items-center gap-1.5 ${textPrimary}`}>
+                <span>🧠 What Titan Has Learnt About Trading</span>
+              </h3>
+              <p className={`text-[11px] font-sans ${textMuted}`}>
+                Live evidence from Day-0 signal outcomes, verified volume filters, near-miss cohorts, and bounded walk-forward calibration.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 font-mono text-[10px]">
+            {learningLoading && !learningSummary ? (
+              <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-bold">
+                Syncing...
+              </span>
+            ) : (
+              <span className="px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-bold">
+                {Number(learningInception?.total_tracked ?? 0)} Signals Tracked
+              </span>
+            )}
+            {learningFleetClosed?.total_closed_trades > 0 && learningFleetClosed?.win_rate_pct !== null && learningFleetClosed?.win_rate_pct !== undefined ? (
+              <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold">
+                Closed W/L: {Number(learningFleetClosed.win_rate_pct).toFixed(1)}% ({learningFleetClosed.wins}W/{learningFleetClosed.losses}L)
+              </span>
+            ) : (
+              <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-bold">
+                0 closed trades
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Plain-English Lessons Feed */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          {learningLessons.length > 0 ? (
+            learningLessons.map((lesson, idx) => {
+              const st = String(lesson.status || '').toUpperCase();
+              const toneClass =
+                st.includes('PROVEN') || st.includes('READY') || st.includes('POSITIVE') || st.includes('STRONG')
+                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                  : st.includes('WARN') || st.includes('CAUTION') || st.includes('BLOCK')
+                    ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                    : 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30';
+              return (
+                <div
+                  key={lesson.id || `lesson-${idx}`}
+                  className={`rounded-xl border p-3 space-y-1 ${
+                    isLight ? 'bg-white border-slate-200' : 'bg-[#0f192d] border-slate-800'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`text-xs font-bold ${textPrimary}`}>{lesson.title}</span>
+                    {(lesson.status || lesson.category) && (
+                      <span className={`text-[9px] font-mono px-1.5 py-0.5 rounded border font-bold shrink-0 ${toneClass}`}>
+                        {lesson.status || lesson.category}
+                      </span>
+                    )}
+                  </div>
+                  <p className={`text-[11px] leading-relaxed font-sans ${textMuted}`}>
+                    {lesson.evidence}
+                  </p>
+                </div>
+              );
+            })
+          ) : (
+            <div className={`md:col-span-2 rounded-xl border p-3 text-xs font-mono ${
+              isLight ? 'bg-white border-slate-200 text-slate-600' : 'bg-[#0f192d] border-slate-800 text-slate-400'
+            }`}>
+              {learningLoading
+                ? 'Syncing live empirical lessons from Titan learning engine...'
+                : 'No resolved empirical lessons yet — evidence populates automatically as Day-0 signals and closed ASX trades settle.'}
+            </div>
+          )}
+        </div>
+
+        {/* 3-Column Empirical Metrics Grid: Volume Edge, TAKEN vs BLOCKED, Walk-Forward Calibrator */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 font-mono text-xs">
+          {/* 1. Verified vs Unverified Volume Win Rate */}
+          <div className={`rounded-xl border p-3.5 space-y-2.5 ${
+            isLight ? 'bg-white border-slate-200' : 'bg-[#0f192d] border-slate-800'
+          }`}>
+            <div className="text-[10px] uppercase tracking-wider text-slate-400 font-bold flex items-center justify-between">
+              <span>Verified vs Unverified Volume</span>
+              <span className="text-cyan-400">Rule 71</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className={`p-2.5 rounded-lg border ${
+                isLight ? 'bg-emerald-50 border-emerald-200' : 'bg-emerald-950/25 border-emerald-500/30'
+              }`}>
+                <div className="text-[10px] text-slate-400">Verified (&gt;=1.5x)</div>
+                <div className="text-lg font-bold text-emerald-400 mt-0.5">
+                  {formatPctOrDash(learningInception?.verified_vol_win_rate_pct)}
+                </div>
+                <div className="text-[9px] text-slate-400">+25% win rate</div>
+              </div>
+              <div className={`p-2.5 rounded-lg border ${
+                isLight ? 'bg-amber-50 border-amber-200' : 'bg-amber-950/25 border-amber-500/30'
+              }`}>
+                <div className="text-[10px] text-slate-400">Unverified (Vol: N/A)</div>
+                <div className="text-lg font-bold text-amber-400 mt-0.5">
+                  {formatPctOrDash(learningInception?.unverified_vol_win_rate_pct)}
+                </div>
+                <div className="text-[9px] text-slate-400">+25% win rate</div>
+              </div>
+            </div>
+            <div className="flex items-center justify-between text-[10px] text-slate-400 pt-1 border-t border-slate-800/70">
+              <span>+25% Winners: <strong className="text-emerald-400">{Number(learningInception?.winners_25_pct ?? 0)}</strong></span>
+              <span>+100%: <strong className="text-cyan-300">{Number(learningInception?.multi_baggers_100_pct ?? 0)}</strong></span>
+              <span>Failed: <strong className="text-rose-400">{Number(learningInception?.failed_breakouts ?? 0)}</strong></span>
+            </div>
+          </div>
+
+          {/* 2. TAKEN vs BLOCKED Near-Miss Cohorts */}
+          <div className={`rounded-xl border p-3.5 space-y-2.5 ${
+            isLight ? 'bg-white border-slate-200' : 'bg-[#0f192d] border-slate-800'
+          }`}>
+            <div className="text-[10px] uppercase tracking-wider text-slate-400 font-bold flex items-center justify-between">
+              <span>TAKEN vs BLOCKED Cohorts</span>
+              <span className="text-emerald-400">Near-Miss Log</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className={`p-2.5 rounded-lg border ${
+                isLight ? 'bg-slate-50 border-slate-200' : 'bg-slate-950/70 border-slate-800'
+              }`}>
+                <div className="text-[10px] text-emerald-400 font-bold">TAKEN</div>
+                <div className={`text-base font-bold mt-0.5 ${textPrimary}`}>
+                  {Number(takenCohort?.count ?? 0)} <span className="text-[10px] text-slate-400 font-normal">signals</span>
+                </div>
+                <div className="text-[10px] text-slate-400 mt-1">
+                  Win (+25%): <strong className="text-emerald-400">{formatPctOrDash(takenCohort?.win_rate_25_pct)}</strong>
+                </div>
+                <div className="text-[9px] text-slate-500">
+                  +100%: {Number(takenCohort?.multi_baggers_100_pct ?? 0)} • Fail: {Number(takenCohort?.failed_breakouts ?? 0)}
+                </div>
+              </div>
+              <div className={`p-2.5 rounded-lg border ${
+                isLight ? 'bg-slate-50 border-slate-200' : 'bg-slate-950/70 border-slate-800'
+              }`}>
+                <div className="text-[10px] text-amber-400 font-bold">BLOCKED</div>
+                <div className={`text-base font-bold mt-0.5 ${textPrimary}`}>
+                  {Number(blockedCohort?.count ?? 0)} <span className="text-[10px] text-slate-400 font-normal">near-miss</span>
+                </div>
+                <div className="text-[10px] text-slate-400 mt-1">
+                  Win (+25%): <strong className="text-amber-300">{formatPctOrDash(blockedCohort?.win_rate_25_pct)}</strong>
+                </div>
+                <div className="text-[9px] text-slate-500">
+                  +100%: {Number(blockedCohort?.multi_baggers_100_pct ?? 0)} • Fail: {Number(blockedCohort?.failed_breakouts ?? 0)}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 3. Walk-Forward Auto-Calibrator Sample Gates & Bounded Parameters */}
+          <div className={`rounded-xl border p-3.5 space-y-2.5 ${
+            isLight ? 'bg-white border-slate-200' : 'bg-[#0f192d] border-slate-800'
+          }`}>
+            <div className="text-[10px] uppercase tracking-wider text-slate-400 font-bold flex items-center justify-between">
+              <span>Walk-Forward Calibrator</span>
+              <span className={learningCalibrator?.ready_overall ? 'text-emerald-400' : 'text-amber-400'}>
+                {learningCalibrator?.ready_overall ? 'GATE READY' : 'GATHERING'}
+              </span>
+            </div>
+
+            {/* Sample Gate Progress Bars */}
+            <div className="space-y-1.5">
+              <div>
+                <div className="flex items-center justify-between text-[10px] mb-0.5">
+                  <span className="text-slate-400">Overall Gate</span>
+                  <span className="text-cyan-300 font-bold">
+                    {resolvedCount} / {minSampleOverall}
+                  </span>
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-emerald-400 transition-all"
+                    style={{ width: `${overallProgressPct}%` }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between text-[10px] mb-0.5">
+                  <span className="text-slate-400">Chandelier ATR Gate</span>
+                  <span className="text-purple-300 font-bold">
+                    {resolvedCount} / {minSampleChandelier}
+                  </span>
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-purple-500 to-cyan-400 transition-all"
+                    style={{ width: `${chandelierProgressPct}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Bounded Parameter Readout */}
+            <div className="grid grid-cols-2 gap-1.5 pt-1 border-t border-slate-800/70 text-[10px]">
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-slate-400">vol_mult_min</span>
+                <span className="text-emerald-300 font-bold" title={Array.isArray(paramBounds.vol_mult_min) ? `Bounds: ${paramBounds.vol_mult_min[0]}–${paramBounds.vol_mult_min[1]}` : ''}>
+                  {currentParams.vol_mult_min !== undefined ? `${Number(currentParams.vol_mult_min).toFixed(2)}x` : '—'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-slate-400">chandelier_atr</span>
+                <span className="text-cyan-300 font-bold" title={Array.isArray(paramBounds.chandelier_atr_mult) ? `Bounds: ${paramBounds.chandelier_atr_mult[0]}–${paramBounds.chandelier_atr_mult[1]}` : ''}>
+                  {currentParams.chandelier_atr_mult !== undefined ? `${Number(currentParams.chandelier_atr_mult).toFixed(1)}x` : '—'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-slate-400">kelly_fraction</span>
+                <span className="text-purple-300 font-bold" title={Array.isArray(paramBounds.kelly_fraction) ? `Bounds: ${paramBounds.kelly_fraction[0]}–${paramBounds.kelly_fraction[1]}` : ''}>
+                  {currentParams.kelly_fraction !== undefined ? `${Number(currentParams.kelly_fraction).toFixed(2)}x` : '—'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-slate-400">ema20_stretch</span>
+                <span className="text-amber-300 font-bold" title={Array.isArray(paramBounds.max_ema20_stretch_pct) ? `Bounds: ${paramBounds.max_ema20_stretch_pct[0]}–${paramBounds.max_ema20_stretch_pct[1]}%` : ''}>
+                  {currentParams.max_ema20_stretch_pct !== undefined ? `${Number(currentParams.max_ema20_stretch_pct).toFixed(1)}%` : '—'}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Empirical Winner Centroids (+25% & +100% Day-0 Averages) */}
+        <div className={`rounded-xl border p-3 font-mono text-xs ${
+          isLight ? 'bg-white border-slate-200' : 'bg-[#0f192d] border-slate-800'
+        }`}>
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-800/70">
+            <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">
+              Empirical Winner Centroids (Day-0 Entry Fingerprint)
+            </span>
+            <span className="text-[10px] text-slate-500">
+              Average Day-0 metrics across realized +25% &amp; +100% runners
+            </span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-[11px]">
+            <div className={`p-2.5 rounded-lg border ${
+              isLight ? 'bg-slate-50 border-slate-200' : 'bg-slate-950/60 border-slate-800'
+            }`}>
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="font-bold text-emerald-400">+25% Winners Centroid</span>
+                <span className="text-[10px] text-slate-400">n = {Number(winners25Centroid?.sample_size ?? 0)}</span>
+              </div>
+              <div className="grid grid-cols-4 gap-2 text-center">
+                <div>
+                  <div className="text-[9px] text-slate-500">Vol Mult</div>
+                  <div className="font-bold text-cyan-300">{formatCentroidMean(winners25Centroid?.vol_mult, 2, 'x')}</div>
+                </div>
+                <div>
+                  <div className="text-[9px] text-slate-500">CMF</div>
+                  <div className="font-bold text-emerald-300">{formatCentroidMean(winners25Centroid?.cmf, 3)}</div>
+                </div>
+                <div>
+                  <div className="text-[9px] text-slate-500">ROC 5d</div>
+                  <div className="font-bold text-slate-200">{formatCentroidMean(winners25Centroid?.roc_5d, 1, '%')}</div>
+                </div>
+                <div>
+                  <div className="text-[9px] text-slate-500">3-bar Slope</div>
+                  <div className="font-bold text-purple-300">{formatCentroidMean(winners25Centroid?.slope_3bar, 3)}</div>
+                </div>
+              </div>
+            </div>
+
+            <div className={`p-2.5 rounded-lg border ${
+              isLight ? 'bg-slate-50 border-slate-200' : 'bg-slate-950/60 border-slate-800'
+            }`}>
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="font-bold text-cyan-400">+100% Multi-Baggers Centroid</span>
+                <span className="text-[10px] text-slate-400">n = {Number(multi100Centroid?.sample_size ?? 0)}</span>
+              </div>
+              <div className="grid grid-cols-4 gap-2 text-center">
+                <div>
+                  <div className="text-[9px] text-slate-500">Vol Mult</div>
+                  <div className="font-bold text-cyan-300">{formatCentroidMean(multi100Centroid?.vol_mult, 2, 'x')}</div>
+                </div>
+                <div>
+                  <div className="text-[9px] text-slate-500">CMF</div>
+                  <div className="font-bold text-emerald-300">{formatCentroidMean(multi100Centroid?.cmf, 3)}</div>
+                </div>
+                <div>
+                  <div className="text-[9px] text-slate-500">ROC 5d</div>
+                  <div className="font-bold text-slate-200">{formatCentroidMean(multi100Centroid?.roc_5d, 1, '%')}</div>
+                </div>
+                <div>
+                  <div className="text-[9px] text-slate-500">3-bar Slope</div>
+                  <div className="font-bold text-purple-300">{formatCentroidMean(multi100Centroid?.slope_3bar, 3)}</div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 

@@ -117,7 +117,14 @@ export default function ProCockpitView({
     cash: 0,
     openPositions: 0,
     dayPl: 0,
-    dayPlPct: 0
+    dayPlPct: 0,
+    wins: 0,
+    losses: 0,
+    totalClosedTrades: 0,
+    winRatePct: null,
+    openWinners: 0,
+    openLosers: 0,
+    openWinRatePct: null
   };
 
   const activeWb = workbooks.find(w => w.id === selectedWorkbook) || workbooks[0] || fallbackSheet;
@@ -133,22 +140,58 @@ export default function ProCockpitView({
   const curr = userSession?.currency || 'AUD';
   const exMeta = exchangeData?.[activeExchange] || {};
 
-  // Compute Total Since-Purchase P&L across filtered holdings
+  // Compute Total Since-Purchase P&L and Win/Loss Ratio across filtered holdings (matching PortfolioHoldingsView)
   const totalSincePurchase = useMemo(() => {
     let cost = 0;
     let pl = 0;
+    let liveOpenWinners = 0;
+    let liveOpenLosers = 0;
     filteredHoldings.forEach((pos) => {
       const u = Number(pos.units || 0);
       const a = Number(pos.avgCost || 0);
       const l = Number(pos.livePrice || 0);
       const cb = Number(pos.costBasis || (u * a));
       const mv = Number(pos.marketValue || (u * l));
+      const posPl = pos.plDollar !== undefined ? Number(pos.plDollar) : (mv - cb);
       cost += cb;
-      pl += pos.plDollar !== undefined ? Number(pos.plDollar) : (mv - cb);
+      pl += posPl;
+      if (posPl > 0) liveOpenWinners += 1;
+      else if (posPl < 0) liveOpenLosers += 1;
     });
     const pct = cost > 0 ? (pl / cost) * 100 : 0;
-    return { plDollar: pl, plPct: pct };
-  }, [filteredHoldings]);
+
+    const wins = Number(activeWb.wins ?? 0);
+    const losses = Number(activeWb.losses ?? 0);
+    const totalClosedTrades = Number(activeWb.totalClosedTrades ?? (wins + losses));
+    const winRatePct = activeWb.winRatePct !== undefined && activeWb.winRatePct !== null
+      ? Number(activeWb.winRatePct)
+      : totalClosedTrades > 0
+        ? Number(((wins / totalClosedTrades) * 100).toFixed(1))
+        : null;
+
+    const openCount = filteredHoldings.length;
+    const openWinners = openCount > 0 ? liveOpenWinners : Number(activeWb.openWinners ?? 0);
+    const openLosers = openCount > 0 ? liveOpenLosers : Number(activeWb.openLosers ?? 0);
+    const openWinRatePct = openCount > 0
+      ? Number(((liveOpenWinners / openCount) * 100).toFixed(1))
+      : activeWb.openWinRatePct !== undefined && activeWb.openWinRatePct !== null
+        ? Number(activeWb.openWinRatePct)
+        : (openWinners + openLosers) > 0
+          ? Number(((openWinners / (openWinners + openLosers)) * 100).toFixed(1))
+          : null;
+
+    return {
+      plDollar: pl,
+      plPct: pct,
+      wins,
+      losses,
+      totalClosedTrades,
+      winRatePct,
+      openWinners,
+      openLosers,
+      openWinRatePct
+    };
+  }, [filteredHoldings, activeWb]);
 
   return (
     <div className="w-full max-w-[1700px] mx-auto px-3 sm:px-4 py-4 space-y-4 font-sans">
@@ -235,8 +278,8 @@ export default function ProCockpitView({
           </div>
         </div>
 
-        {/* High-Density Key Financial Metrics Bar (6 Westpac Banking Strip Cards) */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 mt-3 pt-3 border-t border-slate-800/80">
+        {/* High-Density Key Financial Metrics Bar (7 Westpac Banking Strip Cards) */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-2.5 mt-3 pt-3 border-t border-slate-800/80">
           <div className="bg-[#070c12] p-2.5 rounded-lg border border-slate-800">
             <div className="text-[10px] font-mono uppercase text-slate-400">Total Net Equity</div>
             <div className="text-base font-bold font-mono text-slate-100 mt-0.5">
@@ -269,6 +312,28 @@ export default function ProCockpitView({
             <div className="text-[10px] font-mono uppercase text-slate-400">Since-Purchase P&amp;L</div>
             <div className={`text-base font-bold font-mono mt-0.5 ${totalSincePurchase.plDollar >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
               {totalSincePurchase.plDollar >= 0 ? '+' : ''}${totalSincePurchase.plDollar.toFixed(2)} ({totalSincePurchase.plPct >= 0 ? '+' : ''}{totalSincePurchase.plPct.toFixed(1)}%)
+            </div>
+          </div>
+
+          <div className="bg-[#070c12] p-2.5 rounded-lg border border-slate-800">
+            <div className="text-[10px] font-mono uppercase text-slate-400">Win / Loss Ratio</div>
+            {totalSincePurchase.totalClosedTrades > 0 && totalSincePurchase.winRatePct !== null ? (
+              <div className={`text-sm font-bold font-mono mt-0.5 ${
+                totalSincePurchase.winRatePct >= 50 ? 'text-emerald-400' : 'text-amber-400'
+              }`}>
+                {totalSincePurchase.winRatePct.toFixed(1)}%{' '}
+                <span className="text-[10px] text-slate-400 font-normal">
+                  ({totalSincePurchase.wins}W / {totalSincePurchase.losses}L)
+                </span>
+              </div>
+            ) : (
+              <div className="text-sm font-bold font-mono text-slate-200 mt-0.5">
+                0 Closed
+              </div>
+            )}
+            <div className="text-[10px] font-mono text-cyan-300 mt-0.5 truncate">
+              {totalSincePurchase.openWinners}W / {totalSincePurchase.openLosers}L
+              {totalSincePurchase.openWinRatePct !== null ? ` • ${totalSincePurchase.openWinRatePct.toFixed(1)}% Open` : ' • — Open'}
             </div>
           </div>
 

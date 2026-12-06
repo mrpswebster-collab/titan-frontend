@@ -239,7 +239,14 @@ export default function PortfolioHoldingsView({
     cash: Number(capitalInput) || 25000,
     openPositions: 0,
     dayPl: 0,
-    dayPlPct: 0
+    dayPlPct: 0,
+    wins: 0,
+    losses: 0,
+    totalClosedTrades: 0,
+    winRatePct: null,
+    openWinners: 0,
+    openLosers: 0,
+    openWinRatePct: null
   };
 
   const activeWb = workbooks.find(w => w.id === selectedWorkbook) || workbooks[0] || fallbackSheet;
@@ -249,7 +256,7 @@ export default function PortfolioHoldingsView({
       : holdings.filter(h => h.workbook === selectedWorkbook);
   }, [holdings, selectedWorkbook]);
 
-  // Aggregate Banking Strip Totals (Today's P&L, If-Sold Unrealized P&L, and Closed Realized P&L)
+  // Aggregate Banking Strip Totals (Today's P&L, If-Sold Unrealized P&L, Closed Realized P&L, and Win/Loss Ratio)
   const summaryStats = useMemo(() => {
     let totalCostBasis = 0;
     let totalMarketVal = 0;
@@ -259,6 +266,8 @@ export default function PortfolioHoldingsView({
     let summedDayPl = 0;
     let summedPrevMktVal = 0;
     let hasHoldingDayPl = false;
+    let liveOpenWinners = 0;
+    let liveOpenLosers = 0;
 
     filteredHoldings.forEach((pos) => {
       const units = Number(pos.units || 0);
@@ -276,6 +285,9 @@ export default function PortfolioHoldingsView({
       totalUnrealizedPl += plDollar;
       totalNetProceedsIfSold += netProceeds;
       totalNetPlIfSold += netPlSold;
+
+      if (plDollar > 0) liveOpenWinners += 1;
+      else if (plDollar < 0) liveOpenLosers += 1;
 
       const dPl = pos.dayPlDollar ?? pos.dayChangeDollar ?? pos.day_pl;
       if (dPl !== undefined && dPl !== null && pos.hasDayChange !== false) {
@@ -303,9 +315,29 @@ export default function PortfolioHoldingsView({
     const totalNetPnl = activeWb.totalNetPnl !== undefined
       ? Number(activeWb.totalNetPnl)
       : (realizedPnl + totalUnrealizedPl);
-    const totalClosedTrades = Number(activeWb.totalClosedTrades ?? 0);
     const wins = Number(activeWb.wins ?? 0);
     const losses = Number(activeWb.losses ?? 0);
+    const totalClosedTrades = Number(activeWb.totalClosedTrades ?? (wins + losses));
+    const winRatePct = activeWb.winRatePct !== undefined && activeWb.winRatePct !== null
+      ? Number(activeWb.winRatePct)
+      : totalClosedTrades > 0
+        ? Number(((wins / totalClosedTrades) * 100).toFixed(1))
+        : null;
+
+    const openCount = filteredHoldings.length;
+    const openWinners = openCount > 0
+      ? liveOpenWinners
+      : Number(activeWb.openWinners ?? 0);
+    const openLosers = openCount > 0
+      ? liveOpenLosers
+      : Number(activeWb.openLosers ?? 0);
+    const openWinRatePct = openCount > 0
+      ? Number(((liveOpenWinners / openCount) * 100).toFixed(1))
+      : activeWb.openWinRatePct !== undefined && activeWb.openWinRatePct !== null
+        ? Number(activeWb.openWinRatePct)
+        : (openWinners + openLosers) > 0
+          ? Number(((openWinners / (openWinners + openLosers)) * 100).toFixed(1))
+          : null;
 
     return {
       equity,
@@ -323,6 +355,10 @@ export default function PortfolioHoldingsView({
       totalClosedTrades,
       wins,
       losses,
+      winRatePct,
+      openWinners,
+      openLosers,
+      openWinRatePct,
       lastSync: activeWb.lastSync || fleetData?.synced_at || null
     };
   }, [filteredHoldings, activeWb, fleetData]);
@@ -548,8 +584,8 @@ export default function PortfolioHoldingsView({
         </div>
       </div>
 
-      {/* 3. Westpac-Style 5-Card Banking Portfolio Summary Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+      {/* 3. Westpac-Style 6-Card Banking Portfolio Summary Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3.5">
         {/* Card 1: Total Equity */}
         <div className={`rounded-2xl border p-4 transition ${cardBg}`}>
           <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">Total Net Equity</div>
@@ -630,6 +666,40 @@ export default function PortfolioHoldingsView({
               </span>
             </div>
           )}
+        </div>
+
+        {/* Card 6: Win / Loss Ratio (Closed Win Rate & Open Hit Rate) */}
+        <div className={`rounded-2xl border p-4 transition ${cardBg}`}>
+          <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">Win / Loss Ratio</div>
+          {summaryStats.totalClosedTrades > 0 && summaryStats.winRatePct !== null ? (
+            <div className={`text-xl font-bold font-mono mt-1 flex items-baseline gap-1.5 ${
+              summaryStats.winRatePct >= 50 ? 'text-emerald-400' : 'text-amber-400'
+            }`}>
+              <span>{summaryStats.winRatePct.toFixed(1)}%</span>
+              <span className="text-[11px] font-semibold text-slate-400">
+                {summaryStats.wins}W / {summaryStats.losses}L
+              </span>
+            </div>
+          ) : (
+            <div className={`text-xl font-bold font-mono mt-1 ${textPrimary}`}>
+              0 Closed
+            </div>
+          )}
+          <div className="text-[10px] font-mono mt-1.5 flex items-center justify-between gap-1">
+            <span className={
+              summaryStats.openWinRatePct !== null && summaryStats.openWinRatePct >= 50
+                ? 'text-emerald-400 font-bold'
+                : 'text-cyan-300 font-bold'
+            }>
+              {summaryStats.openWinners}W / {summaryStats.openLosers}L
+              {summaryStats.openWinRatePct !== null ? ` • ${summaryStats.openWinRatePct.toFixed(1)}% Open` : ' • — Open'}
+            </span>
+          </div>
+          <div className="text-[9px] font-mono text-slate-500 mt-1 pt-1 border-t border-slate-800/80 truncate" title="ASX 4-Workbook Consolidated (US workbook excluded)">
+            {selectedWorkbook === 'ALL'
+              ? 'ASX 4-Workbook Consolidated (US excl.)'
+              : `${activeWb.name} (${activeWb.exchange || 'ASX'})`}
+          </div>
         </div>
       </div>
 

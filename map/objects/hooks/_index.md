@@ -2,5 +2,5 @@
 # Hooks
 
 - [Exchange & Radar Hooks (`useExchangeStatus.js` & `useRadarScanner.js`)](exchange-and-radar-hooks.md) - TanStack Query hooks polling exchange session status and tiered radar scanner targets (verified)
-- [Portfolio & Inception Hooks (`useFleetPortfolio.js` & `useInceptionLedger.js`)](portfolio-and-inception-hooks.md) - Authenticated TanStack Query hooks for tenant portfolio fleet state and Signal Inception cohort ledger (verified)
+- [Portfolio, Inception & Learning Hooks (`useFleetPortfolio.js`, `useInceptionLedger.js` & `useLearningSummary.js`)](portfolio-and-inception-hooks.md) - Authenticated TanStack Query hooks for tenant portfolio fleet state, Signal Inception cohort ledger, and Titan Learning intelligence summary (verified)
 - [Sentinel Status Hook (`useSentinelStatus.js`)](sentinel-status-hook.md) - Live TanStack Query hook polling GET /api/v2/sentinel/status with 30s auto-refetch (verified)

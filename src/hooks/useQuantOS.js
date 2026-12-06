@@ -273,3 +273,65 @@ export function usePlaceCryptoPaperOrder(options = {}) {
   });
 }
 
+export function useCryptoAutoStatus(sheetId = 'GLOBAL', options = {}) {
+  const sid = String(sheetId || 'GLOBAL').trim() || 'GLOBAL';
+  const { token, enabled = true } = options;
+
+  return useQuery({
+    queryKey: ['quant-os', 'crypto', 'auto', sid],
+    queryFn: () =>
+      apiClient.get('/api/v2/quant-os/crypto/auto/status', {
+        params: { sheet_id: sid },
+        token,
+      }),
+    enabled,
+    staleTime: 15000,
+    refetchInterval: 30000,
+    retry: 1,
+  });
+}
+
+export function useUpdateCryptoAutoConfig(options = {}) {
+  const queryClient = useQueryClient();
+  const { token } = options;
+
+  return useMutation({
+    mutationFn: (payload) =>
+      apiClient.post('/api/v2/quant-os/crypto/auto/config', payload, { token }),
+    onSuccess: (_data, variables) => {
+      const sid = String(variables?.sheet_id || 'GLOBAL').trim() || 'GLOBAL';
+      queryClient.invalidateQueries({ queryKey: ['quant-os', 'crypto', 'auto', sid] });
+    },
+  });
+}
+
+export function useRunCryptoAutoCycle(options = {}) {
+  const queryClient = useQueryClient();
+  const { token } = options;
+
+  return useMutation({
+    mutationFn: (payload) =>
+      apiClient.post('/api/v2/quant-os/crypto/auto/run-cycle', payload, { token }),
+    onSuccess: (_data, variables) => {
+      const sid = String(variables?.sheet_id || 'GLOBAL').trim() || 'GLOBAL';
+      queryClient.invalidateQueries({ queryKey: ['quant-os', 'crypto', 'auto', sid] });
+      queryClient.invalidateQueries({ queryKey: ['quant-os', 'execution', 'orders'] });
+    },
+  });
+}
+
+export function useResetCryptoAutoAccount(options = {}) {
+  const queryClient = useQueryClient();
+  const { token } = options;
+
+  return useMutation({
+    mutationFn: (payload) =>
+      apiClient.post('/api/v2/quant-os/crypto/auto/reset', payload, { token }),
+    onSuccess: (_data, variables) => {
+      const sid = String(variables?.sheet_id || 'GLOBAL').trim() || 'GLOBAL';
+      queryClient.invalidateQueries({ queryKey: ['quant-os', 'crypto', 'auto', sid] });
+    },
+  });
+}
+
+

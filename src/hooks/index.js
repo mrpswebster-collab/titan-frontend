@@ -23,4 +23,8 @@ export {
   useCopilotDispatch,
   useCryptoQuotes,
   usePlaceCryptoPaperOrder,
+  useCryptoAutoStatus,
+  useUpdateCryptoAutoConfig,
+  useRunCryptoAutoCycle,
+  useResetCryptoAutoAccount,
 } from './useQuantOS';

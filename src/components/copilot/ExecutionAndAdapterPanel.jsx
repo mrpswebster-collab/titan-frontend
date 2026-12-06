@@ -9,6 +9,7 @@ import {
   useCryptoQuotes,
   usePlaceCryptoPaperOrder,
 } from '../../hooks';
+import CryptoAutoPaperPanel from './CryptoAutoPaperPanel';
 
 const ADAPTERS = [
   { id: 'PAPER', label: 'PAPER (Simulated)' },
@@ -601,6 +602,9 @@ export default function ExecutionAndAdapterPanel({
           )}
         </form>
       </section>
+
+      {/* 24/7 Autonomous Crypto Paper Trader */}
+      <CryptoAutoPaperPanel sheetId={sheetId} token={token} isLight={isLight} />
 
       {/* Venue Adapter Configuration */}
       <form onSubmit={handleSaveAdapter} className={`p-3 rounded-xl border space-y-3 ${cardClass}`}>

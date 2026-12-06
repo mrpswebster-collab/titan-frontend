@@ -1,8 +1,8 @@
 ---
 type: process
 status: verified
-verified_date: 2026-12-05
-verified_commit: ecdb79e
+verified_date: 2026-12-06
+verified_commit: feature/v157-email-intel-and-icm-refresh
 consumes: [../objects/core/api-client.md, ../objects/core/query-and-schemas.md, ../objects/hooks/exchange-and-radar-hooks.md, ../objects/hooks/portfolio-and-inception-hooks.md]
 produces: [../objects/core/app-shell.md, ../objects/views/pro-cockpit-and-holdings.md, ../objects/views/signal-inception-and-drawer.md]
 description: Periodic TanStack Query polling of exchanges, tiered radar targets, tenant portfolio fleet, and inception ledger
@@ -25,7 +25,7 @@ Polling through shared TanStack Query keys deduplicates overlapping component re
 1. `App.jsx:93-94` calls `useExchangeStatus()` (`GET /api/v2/exchanges/status`) and `useRadarScanner(activeExchange)` (`GET /api/v2/scanner/radar?exchange=<EX>`).
 2. `App.jsx:101-121` computes live sync freshness badge from `radarData.timestamp_utc` / `dataUpdatedAt` on a 1s UI clock tick.
 3. `ProCockpitView.jsx:81` calls `useFleetPortfolio(userSession?.idToken)` (`GET /api/v2/portfolio/fleet`) to render tenant cash pots, open equity, live Yahoo intraday Day P&L, and Anti-Churn Shield badges.
-4. `SignalInceptionView.jsx:74` calls `useInceptionLedger(token, wb)` (`GET /api/v2/portfolio/inception?workbook=<wb>`) and formats volume with `formatVerifiedVolMult` (`Vol: N/A` for unverified volume).
+4. `SignalInceptionView.jsx:75` calls `useInceptionLedger(token, wb)` (`GET /api/v2/portfolio/inception?workbook=<wb>`) and formats volume with `formatVerifiedVolMult` (`Vol: N/A` for unverified volume).
 
 ## If you change this
 

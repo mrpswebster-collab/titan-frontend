@@ -1,6 +1,6 @@
 # Titan Frontend System Map — How to Walk
 
-This map covers `mrpswebster-collab/titan-frontend` verified at branch `feature/icm-system-map` (base commit `ecdb79e`, 2026-12-05).
+This map covers `mrpswebster-collab/titan-frontend` verified at `feature/v157-email-intel-and-icm-refresh` (base `origin/master` `d080687`, 2026-12-06).
 
 ## Reading protocol (stay under ~8,000 tokens)
 

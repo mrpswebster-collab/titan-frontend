@@ -1,8 +1,8 @@
 ---
 type: process
 status: verified
-verified_date: 2026-12-05
-verified_commit: ecdb79e
+verified_date: 2026-12-06
+verified_commit: feature/v157-email-intel-and-icm-refresh
 consumes: [../objects/views/fleet-setup-and-wizards.md, ../objects/core/api-client.md, ../objects/core/auth-context.md]
 produces: [../objects/core/app-shell.md, ../objects/views/pro-cockpit-and-holdings.md]
 description: End-to-end PIN/Google authentication handshake, session storage, and Google Drive workbook onboarding
@@ -25,7 +25,7 @@ Separating backend-minted session tokens (`localStorage.titan_user_session`) fro
 1. Fetch public auth/OAuth config: `GET /api/v2/auth/config` (`src/components/InstitutionalGateAndSetupWizard.jsx:215`).
 2. Authenticate via either `POST /api/v2/auth/handshake` (`:276`) or `POST /api/v2/auth/login-with-pin` (`:321`); recover PIN via `/api/v2/auth/forgot-pin` (`:370`) and `/api/v2/auth/reset-pin` (`:402`).
 3. Persist session (`idToken` / `access_token`) in `localStorage.titan_user_session`, read by `resolveAuthToken()` (`src/lib/apiClient.js:77-92`).
-4. Provision turnkey Drive workbook via `POST /api/v2/onboarding/provision-drive` (`:437`) or register an existing Sheet via `POST /api/v2/tenants/onboard` (`PortfolioHoldingsView.jsx:222`, `FleetSetupView.jsx:262`) or `POST /api/v2/workbooks/auto-build` (`WorkbookAutoBuilderModal.jsx:553`).
+4. Provision turnkey Drive workbook via `POST /api/v2/onboarding/provision-drive` (`:437`) or register an existing Sheet via `POST /api/v2/tenants/onboard` (`PortfolioHoldingsView.jsx:206`, `FleetSetupView.jsx:262`) or `POST /api/v2/workbooks/auto-build` (`WorkbookAutoBuilderModal.jsx:553`).
 5. Verify sheet ownership & HMAC binding via `POST /api/v2/onboarding/verify-handshake` (`InstitutionalGateAndSetupWizard.jsx:502`), enforcing Rule 19 Zero-Trust tenant ownership on `gateway_v2.py`.
 
 ## If you change this

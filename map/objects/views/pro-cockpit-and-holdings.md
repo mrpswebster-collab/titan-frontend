@@ -3,8 +3,8 @@ type: object
 cluster: views
 universe: live
 status: verified
-verified_date: 2026-12-05
-verified_commit: ecdb79e
+verified_date: 2026-12-06
+verified_commit: feature/v157-email-intel-and-icm-refresh
 entity: src/components/ProCockpitView.jsx
 description: Live multi-workbook cockpit and holdings ledger with Win/Loss Ratio KPIs, Anti-Churn Shield badges, and tenant onboarding
 ---

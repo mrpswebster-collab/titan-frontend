@@ -24,4 +24,4 @@ Standalone React 18 + Vite + Tailwind + TanStack Query customer portal (`titan-c
 ## Cross-repo relationship (CRITICAL)
 
 - Backend API & FastMCP server: sibling repo `mrpswebster-collab/titan-quant-system` (see [map/cross-repo-api.md](map/cross-repo-api.md)).
-- `titan-quant-system/frontend/` holds an embedded CI mirror at **synced parity** with this standalone repo (`feature/sync-ui-parity`); changes here still require mirroring to keep `titan-quant-system/frontend_dist/` in sync.
+- `titan-quant-system/frontend/` holds an embedded CI mirror at **synced parity** with this standalone repo (`feature/v157-email-intel-and-icm-refresh`); changes here still require mirroring to keep `titan-quant-system/frontend_dist/` in sync.

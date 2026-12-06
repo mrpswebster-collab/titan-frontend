@@ -3,8 +3,8 @@ type: object
 cluster: core
 universe: live
 status: verified
-verified_date: 2026-12-05
-verified_commit: ecdb79e
+verified_date: 2026-12-06
+verified_commit: feature/v157-email-intel-and-icm-refresh
 entity: src/context/AuthContext.jsx
 description: Supabase Auth React context providing session state, RBAC admin privilege checks, and sign-in/out actions
 ---
@@ -29,12 +29,12 @@ Citations: `src/context/AuthContext.jsx:12-238`, `src/lib/supabaseClient.js:3-26
 
 - **owns:** `AuthContext`, `AuthProvider`, `useAuth`, `hasAdminPrivilege`, `supabase`.
 - **owned-by:** Mounted globally in `src/main.jsx:16`.
-- **joins:** [app-shell](app-shell.md) (`useAuth()` at `src/App.jsx:160`), [legacy-auth-modals](../views/legacy-auth-modals.md) (`ProtectedRoute`, `SupabaseAuthModal`, `CustomerAuthModal`), `tests/unit/auth-rbac.test.jsx`.
+- **joins:** [app-shell](app-shell.md) (`useAuth()` at `src/App.jsx:78`), [legacy-auth-modals](../views/legacy-auth-modals.md) (`ProtectedRoute`, `SupabaseAuthModal`, `CustomerAuthModal`), `tests/unit/auth-rbac.test.jsx`.
 - **looks-like-but-is-not:** Primary production login in `App.jsx` uses `InstitutionalGateAndSetupWizard.jsx` (PIN/Google handshake -> `localStorage.titan_user_session`), NOT `SupabaseAuthModal`.
 
 ## If you change this
 
-- **Hits:** `src/main.jsx:16`, `src/App.jsx:160`, `tests/unit/auth-rbac.test.jsx`, CSP `connect-src https://*.supabase.co` in [render-static-and-pwa](../deployment/render-static-and-pwa.md).
+- **Hits:** `src/main.jsx:16`, `src/App.jsx:78`, `tests/unit/auth-rbac.test.jsx`, CSP `connect-src https://*.supabase.co` in [render-static-and-pwa](../deployment/render-static-and-pwa.md).
 - **Does not hit:** Backend PIN/handshake endpoints (`/api/v2/auth/login-with-pin`, `/api/v2/auth/handshake`) in `InstitutionalGateAndSetupWizard.jsx`.
 
 ## Surfaces

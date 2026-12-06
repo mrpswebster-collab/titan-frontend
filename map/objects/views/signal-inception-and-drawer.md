@@ -3,8 +3,8 @@ type: object
 cluster: views
 universe: live
 status: verified
-verified_date: 2026-12-05
-verified_commit: ecdb79e
+verified_date: 2026-12-06
+verified_commit: feature/v157-email-intel-and-icm-refresh
 entity: src/components/InteractiveKinematicDrawer.jsx
 description: Slide-over ticker forensic inspector, Signal Inception cohort ledger + Learning Intelligence Panel, Kelly sizing calculator, and Backtest Lab modal
 ---

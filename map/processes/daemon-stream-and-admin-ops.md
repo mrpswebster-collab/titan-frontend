@@ -1,8 +1,8 @@
 ---
 type: process
 status: verified
-verified_date: 2026-12-05
-verified_commit: ecdb79e
+verified_date: 2026-12-06
+verified_commit: feature/v157-email-intel-and-icm-refresh
 consumes: [../objects/views/fleet-setup-and-wizards.md, ../objects/core/api-client.md]
 produces: [../objects/views/fleet-setup-and-wizards.md, ../objects/views/ai-copilot-and-analyst.md]
 description: Real-time SSE daemon event bus, admin invite/allowlist operations, premarket triggers, MCP setup, and sandbox simulation
@@ -22,7 +22,7 @@ SSE (`EventSource`) streams daemon thoughts and scan progress one-way over stand
 
 ## Steps
 
-1. `FleetSetupView.jsx:51` polls `useSentinelStatus()` (`GET /api/v2/sentinel/status`) and `FleetSetupView.jsx:161` opens `new EventSource(`${getApiBase()}/api/v2/agent/stream`)` (matches `gateway_v2.py:3556`).
+1. `FleetSetupView.jsx:51` polls `useSentinelStatus()` (`GET /api/v2/sentinel/status`) and `FleetSetupView.jsx:161` opens `new EventSource(`${getApiBase()}/api/v2/agent/stream`)` (matches `gateway_v2.py:3599`).
 2. Admin manages invite codes via `GET/POST /api/v2/admin/invite-codes` (`:104, :179`), pre-approves client emails via `POST /api/v2/admin/allowlist` (`:199`), triggers premarket scans via `POST /api/v2/agent/run-premarket` (`:221`), and simulates Law Zero trades via `POST /api/v2/sandbox/simulate-trade` (`:237`).
 3. `FleetSetupView.jsx:118` mints scoped FastMCP credentials via `POST /api/v2/auth/mcp-token` and `:870-928` renders copyable FastMCP `/mcp/sse?token=...` configs for Antigravity / Claude Desktop.
 4. `AIAnalystTerminalView.jsx:133, 200` fetches `/api/v2/portfolio/fleet` and submits live queries to `POST /api/v2/agent/analyze`.
@@ -30,7 +30,7 @@ SSE (`EventSource`) streams daemon thoughts and scan progress one-way over stand
 ## If you change this
 
 - **Hits:** [fleet-setup-and-wizards](../objects/views/fleet-setup-and-wizards.md), [ai-copilot-and-analyst](../objects/views/ai-copilot-and-analyst.md), [cross-repo-api.md](../cross-repo-api.md), Render CSP `connect-src`.
-- **Does not hit:** `AICopilotView.jsx` (client-side only; zero live HTTP/SSE calls).
+- **Does not hit:** `AICopilotView.jsx` (consumes zero-LLM-quota REST hooks `useFleetPortfolio`, `useLearningSummary`, `useEmailIntel`; does not open `/api/v2/agent/stream` SSE).
 
 ## Surfaces
 

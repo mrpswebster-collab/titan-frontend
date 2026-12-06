@@ -1,8 +1,8 @@
 ---
 type: process
 status: verified
-verified_date: 2026-12-05
-verified_commit: ecdb79e
+verified_date: 2026-12-06
+verified_commit: feature/v157-email-intel-and-icm-refresh
 consumes: [../objects/core/app-shell.md, ../objects/core/api-client.md]
 produces: [../objects/views/signal-inception-and-drawer.md]
 description: On-demand ticker drill-down fetching 30-bar analytics and Day-0 inception vectors, Kelly sizing, and walk-forward backtests
@@ -22,11 +22,11 @@ Lazy-fetching 30-bar time series only when a drawer opens keeps `/api/v2/scanner
 
 ## Steps
 
-1. Selecting a row in `App.jsx` sets `selectedTicker` (`src/App.jsx:174`), opening `InteractiveKinematicDrawer`.
-2. `InteractiveKinematicDrawer.jsx:54` fetches `GET /api/ticker/{ticker}/analytics?limit=30` (served by `titan-quant-system/app/api/telemetry.py:1814`).
+1. Selecting a row in `App.jsx` sets `selectedTicker` (`src/App.jsx:92`), opening `InteractiveKinematicDrawer`.
+2. `InteractiveKinematicDrawer.jsx:54` fetches `GET /api/ticker/{ticker}/analytics?limit=30` (served by `titan-quant-system/app/api/telemetry.py:1901`).
 3. `InteractiveKinematicDrawer.jsx:94-95` fetches `GET /api/v2/portfolio/inception?ticker={ticker}` (served by `titan-quant-system/app/api/portfolio_api.py:72`).
 4. Embedded `KellySizingCalculator.jsx` computes position size locally using Adaptive ATR / Half-Kelly bounds.
-5. Opening `BacktestLabModal` (`isBacktestOpen`) submits `POST /api/v2/backtest/run` (`src/components/BacktestLabModal.jsx:72`, served by `gateway_v2.py:3184`).
+5. Opening `BacktestLabModal` (`isBacktestOpen`) submits `POST /api/v2/backtest/run` (`src/components/BacktestLabModal.jsx:72`, served by `gateway_v2.py:3213`).
 
 ## If you change this
 

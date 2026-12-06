@@ -1,14 +1,14 @@
 ---
 type: api-contract
 status: verified
-verified_date: 2026-12-05
-verified_commit: ecdb79e
+verified_date: 2026-12-06
+verified_commit: feature/v157-email-intel-and-icm-refresh
 description: Verified cross-repo HTTP, SSE, and FastMCP contract map between titan-frontend and titan-quant-system
 ---
 
 # Cross-Repo API Contract Map (`titan-frontend` <-> `titan-quant-system`)
 
-Authoritative, source-verified mapping of every outbound HTTP, SSE, and FastMCP contract from `mrpswebster-collab/titan-frontend` (`ecdb79e`) to `mrpswebster-collab/titan-quant-system` (`5af4d34`).
+Authoritative, source-verified mapping of every outbound HTTP, SSE, and FastMCP contract from `mrpswebster-collab/titan-frontend` (`d080687` + `feature/v157-email-intel-and-icm-refresh`) to `mrpswebster-collab/titan-quant-system` (`079fe7d` + `feature/v157-email-intel-and-icm-refresh`).
 
 ## Transport & Security Envelope
 
@@ -22,7 +22,7 @@ Authoritative, source-verified mapping of every outbound HTTP, SSE, and FastMCP 
 |---|---|---|---|
 | `GET /api/v2/exchanges/status` | `src/hooks/useExchangeStatus.js:11` | `app/api/gateway_v2.py:1126` (`get_all_exchanges_status`) | Public exchange session clocks |
 | `GET /api/v2/scanner/radar?exchange=` | `src/hooks/useRadarScanner.js:15` | `app/api/gateway_v2.py:1148` (`get_scanner_radar`) | Public; capped <=25 items/tier (Rule 26/76) |
-| `GET /api/v2/portfolio/fleet` | `src/hooks/useFleetPortfolio.js:16` (`ProCockpitView.jsx:81`, `PortfolioHoldingsView.jsx:96`, `AICopilotView.jsx:461`), `src/components/AIAnalystTerminalView.jsx:119` | `app/api/gateway_v2.py:1914` (`get_authenticated_portfolio_fleet`) | Bearer token; Rule 19 isolated; 4-workbook ASX AUD ($60k AUM, US excl.) + `winRatePct`, `openWinners`, `openLosers`, `openWinRatePct` |
+| `GET /api/v2/portfolio/fleet` | `src/hooks/useFleetPortfolio.js:16` (`ProCockpitView.jsx:81`, `PortfolioHoldingsView.jsx:96`, `AICopilotView.jsx:461`, `FleetSetupView.jsx:50`), `src/components/AIAnalystTerminalView.jsx:119` | `app/api/gateway_v2.py:1914` (`get_authenticated_portfolio_fleet`) | Bearer token; Rule 19 isolated; 4-workbook ASX AUD ($60k AUM, US excl.) + `winRatePct`, `openWinners`, `openLosers`, `openWinRatePct` |
 | `GET /api/v2/portfolio/inception` | `src/hooks/useInceptionLedger.js:19`, `src/components/InteractiveKinematicDrawer.jsx:95` | `app/api/portfolio_api.py:72` (mounted `/api` in `app/main.py:52`) | Supports `?workbook=` and `?ticker=` |
 | `GET /api/v2/intelligence/learning-summary` | `src/hooks/useLearningSummary.js:17` (`AICopilotView.jsx:470`, `SignalInceptionView.jsx:84`) | `app/api/gateway_v2.py:4265` (`get_intelligence_learning_summary`) | Public GET (`?force_refresh=`), 60s RAM cache, zero N+1 DB; returns `inception`, `calibrator`, `fleet_closed` (4 ASX AUD workbooks, US excl.), `lessons` |
 | `GET /api/ticker/{ticker}/analytics?limit=30` | `src/components/InteractiveKinematicDrawer.jsx:54` | `app/api/telemetry.py:1901` (`get_ticker_analytics`, mounted `/api`) | 30-bar Option A kinematic telemetry |
@@ -48,6 +48,8 @@ Authoritative, source-verified mapping of every outbound HTTP, SSE, and FastMCP 
 | `POST /api/v2/onboarding/verify-handshake` | `src/components/InstitutionalGateAndSetupWizard.jsx:502` | `app/api/gateway_v2.py:3906` (`verify_onboarding_handshake_endpoint`) | Bearer token; Rule 19 Zero-Trust tenant sheet binding |
 | `GET /api/v2/sentinel/status` | `src/hooks/useSentinelStatus.js:14` (mounted in `FleetSetupView.jsx:51`) | `app/api/gateway_v2.py:3979` (`get_sentinel_status_endpoint`, alongside `/api/v2/agent/status` `:3539`) | Returns daemon status, `is_running`, and recent bounded `events` |
 | `POST /api/v2/telemetry/security` | `src/lib/telemetry.js:21` | `app/api/gateway_v2.py:4060` (`ingest_security_telemetry_endpoint`) | Unauthenticated `sendBeacon`/keepalive audit + high-severity alarms |
+| `GET /api/v2/intel/recent` & `GET /api/v2/intel/final-reports` | `src/hooks/useEmailIntel.js:18, 25` (`AICopilotView.jsx`) | `app/api/email_intel.py:323, 355` | Bearer JWT; RAM-only V157.13 Email Intel & Sovereign Final Ticker Reports |
+| `POST /api/v2/intel/copilot/query` | Live Copilot bridge (`AICopilotView.jsx`) | `app/api/email_intel.py:381` | Bearer JWT; RAM-only holding audit & catalyst summary |
 | `SSE /mcp/sse` (FastMCP) | `src/components/FleetSetupView.jsx:870-928` (config export), `AICopilotView.jsx:1127` (display only) | `app/main.py:83` -> `app/api/mcp.py` (`mcp_asgi_app`) | 11 `@mcp.tool()` tools; `/messages` 307-redirects to `/mcp/messages` |
 
 ## Previously Identified Contract Drifts (`RESOLVED` on `feature/fix-api-contract-drifts`)
@@ -64,7 +66,7 @@ All 5 previously flagged 404 contract drifts between `titan-frontend` and `titan
 
 ## Embedded Frontend Mirror (`100% SYNCED PARITY`)
 
-`titan-quant-system/frontend/` is the embedded mirror built by backend CI (`.github/workflows/production_gate.yml:24-28`) and served statically from `frontend_dist/` at `/portal` (`app/main.py:78-80`). **100% byte-for-byte source parity** is maintained across `titan-frontend/src/` and `titan-quant-system/frontend/src/` (synced on `feature/unified-ledger-winloss-learning`, including `useLearningSummary.js`, live `AICopilotView` metrics, Win/Loss Ratio KPIs in `PortfolioHoldingsView` & `ProCockpitView`, and the Learning Intelligence Panel in `SignalInceptionView`, with rebuilt `frontend_dist/`).
+`titan-quant-system/frontend/` is the embedded mirror built by backend CI (`.github/workflows/production_gate.yml:24-28`) and served statically from `frontend_dist/` at `/portal` (`app/main.py:78-80`). **100% byte-for-byte source parity** is maintained across `titan-frontend/src/` and `titan-quant-system/frontend/src/` (synced on `feature/v157-email-intel-and-icm-refresh`, including `useLearningSummary.js`, live `AICopilotView` metrics, Win/Loss Ratio KPIs in `PortfolioHoldingsView` & `ProCockpitView`, and the Learning Intelligence Panel in `SignalInceptionView`, with rebuilt `frontend_dist/`).
 
 ## See
 

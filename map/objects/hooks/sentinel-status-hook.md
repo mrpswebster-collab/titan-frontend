@@ -3,8 +3,8 @@ type: object
 cluster: hooks
 universe: live
 status: verified
-verified_date: 2026-12-05
-verified_commit: ecdb79e
+verified_date: 2026-12-06
+verified_commit: feature/v157-email-intel-and-icm-refresh
 entity: src/hooks/useSentinelStatus.js
 description: Live TanStack Query hook polling GET /api/v2/sentinel/status with 30s auto-refetch
 ---
@@ -23,7 +23,7 @@ Standardizes Sentinel daemon polling alongside the other `src/hooks/*` wrappers 
 - **Universe = `live`:** Resolves directly against `GET /api/v2/sentinel/status` in `titan-quant-system/app/api/gateway_v2.py` (returning `status`, `is_running`, and recent bounded `events`), alongside `GET /api/v2/agent/status` and SSE stream `GET /api/v2/agent/stream`.
 - Consumed live by `src/components/FleetSetupView.jsx:51` to seed `agentStatus` and `agentEvents`.
 
-Citations: `src/hooks/useSentinelStatus.js:5-42`, `src/hooks/index.js:1-5`, `src/components/FleetSetupView.jsx:51, 135-149`
+Citations: `src/hooks/useSentinelStatus.js:5-42`, `src/hooks/index.js:1-7`, `src/components/FleetSetupView.jsx:51, 135-149`
 
 ## Connected to
 

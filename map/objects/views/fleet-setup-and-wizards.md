@@ -3,8 +3,8 @@ type: object
 cluster: views
 universe: live
 status: verified
-verified_date: 2026-12-05
-verified_commit: ecdb79e
+verified_date: 2026-12-06
+verified_commit: feature/v157-email-intel-and-icm-refresh
 entity: src/components/InstitutionalGateAndSetupWizard.jsx
 description: Live auth/onboarding gate, Fleet Setup ops console (SSE + admin + sandbox), and Workbook Auto-Builder modal
 ---

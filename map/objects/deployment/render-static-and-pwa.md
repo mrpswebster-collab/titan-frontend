@@ -3,8 +3,8 @@ type: object
 cluster: deployment
 universe: live
 status: verified
-verified_date: 2026-12-05
-verified_commit: ecdb79e
+verified_date: 2026-12-06
+verified_commit: feature/v157-email-intel-and-icm-refresh
 entity: render.yaml
 description: Render static site blueprint, strict CSP/HSTS security headers, Vite build config, and PWA service worker
 ---
@@ -31,7 +31,7 @@ Citations: `render.yaml:1-29`, `package.json:1-42`, `public/_headers`, `public/s
 - **owns:** Production static hosting rules, browser CSP allowlist, PWA installability.
 - **owned-by:** Render cloud deployment (`mrpswebster-collab/titan-frontend`).
 - **joins:** [api-client](../core/api-client.md) (must match `connect-src` host), [auth-context](../core/auth-context.md) (`supabase.co`), `titan-quant-system/app/main.py:37-44` (CORS regex `^https://(titan-frontend[a-z0-9-]*|asx-quant-brain[a-z0-9-]*)\.onrender\.com$`).
-- **looks-like-but-is-not:** `titan-quant-system/frontend/render.yaml` belongs to the synced embedded mirror (`feature/sync-ui-parity`); backend `/portal` serves `titan-quant-system/frontend_dist/` statically from FastAPI (`app/main.py:78-80`), bypassing this Render static service.
+- **looks-like-but-is-not:** `titan-quant-system/frontend/render.yaml` belongs to the synced embedded mirror (`feature/v157-email-intel-and-icm-refresh`); backend `/portal` serves `titan-quant-system/frontend_dist/` statically from FastAPI (`app/main.py:78-80`), bypassing this Render static service.
 
 ## If you change this
 

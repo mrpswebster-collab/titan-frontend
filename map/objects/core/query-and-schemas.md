@@ -3,8 +3,8 @@ type: object
 cluster: core
 universe: live
 status: verified
-verified_date: 2026-12-05
-verified_commit: ecdb79e
+verified_date: 2026-12-06
+verified_commit: feature/v157-email-intel-and-icm-refresh
 entity: src/lib/schemas.js
 description: TanStack QueryClient configuration and Zod runtime validation schemas for tickers, capital, PINs, and API payloads
 ---

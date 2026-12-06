@@ -30,7 +30,7 @@ import {
   ChevronDown,
   Clock
 } from 'lucide-react';
-import { useFleetPortfolio, useLearningSummary } from '../hooks';
+import { useFleetPortfolio, useLearningSummary, useEmailIntel } from '../hooks';
 
 const API_BASE = 'https://asx-quant-brain.onrender.com';
 
@@ -47,6 +47,16 @@ const DEFAULT_COMMANDS = [
         actionType: 'LEARNING_SUMMARY',
         description: 'Reads live empirical evidence from the Day-0 Signal Inception ledger, Verified vs Unverified Volume win rates, TAKEN vs BLOCKED near-miss cohorts, Walk-Forward sample gates (30 / 50), and consolidated ASX Win/Loss ratios.',
         expectedOutput: 'Plain-English trading lessons, verified volume win-rate edge, TAKEN vs BLOCKED cohort stats, calibrator sample progress, and live closed/open Win/Loss ratio.'
+      },
+      {
+        id: 'cmd-email-intel',
+        label: '📧 Audit Email Intel Catalysts & Final Reports (V157.13)',
+        query: 'Show live V157.13 Email Intel catalysts and Sovereign Final Ticker Reports across active holdings.',
+        badge: 'V157.13',
+        rule: 'Rule 22 & Rule 20/42 Closed-Loop Email Intelligence',
+        actionType: 'EMAIL_INTEL',
+        description: 'Reads RAM-cached live V157.13 email catalysts and Sovereign Final Ticker Reports from /api/v2/intel/recent and /api/v2/intel/final-reports with Rule 20/70 Anti-Churn and Rule 42 Anti-Choke verification.',
+        expectedOutput: 'Live Render vs Standby feed badge, recent whitelisted catalyst count, active-holding audit verdicts, and Rule 23/74 Adaptive ATR collars.'
       },
       {
         id: 'cmd-sentinel-stream',
@@ -469,6 +479,18 @@ export default function AICopilotView({
     isLoading: learningLoading
   } = useLearningSummary(userSession?.idToken);
 
+  // ADDITIVE LAYER START — V157.13 Autonomous Email Intelligence Hook (RAM-only, Zero-Fake-Data)
+  const {
+    events: emailIntelEvents,
+    finalReports: emailIntelReports,
+    eventsCount: emailIntelEventsCount,
+    finalReportsCount: emailIntelReportsCount,
+    isLive: emailIntelIsLive,
+    isFetching: emailIntelFetching,
+    refetch: refetchEmailIntel
+  } = useEmailIntel(userSession?.idToken, 20);
+  // ADDITIVE LAYER END
+
   const liveFleetMetrics = useMemo(() => {
     const allWb = fleetWorkbooks.find(w => w.id === 'ALL') || fleetWorkbooks[0] || null;
     if (!allWb) {
@@ -680,6 +702,66 @@ export default function AICopilotView({
     };
   };
 
+  // ADDITIVE LAYER START — V157.13 Live Email Intel & Final Reports Builder
+  const emailIntelRef = useRef({
+    events: emailIntelEvents,
+    finalReports: emailIntelReports,
+    eventsCount: emailIntelEventsCount,
+    finalReportsCount: emailIntelReportsCount,
+    isLive: emailIntelIsLive
+  });
+  emailIntelRef.current = {
+    events: emailIntelEvents,
+    finalReports: emailIntelReports,
+    eventsCount: emailIntelEventsCount,
+    finalReportsCount: emailIntelReportsCount,
+    isLive: emailIntelIsLive
+  };
+
+  const buildEmailIntelMessage = () => {
+    const ei = emailIntelRef.current;
+    const holdingReports = ei.finalReports.filter(r => r && r.is_active_holding);
+    const statusLabel = ei.isLive ? 'LIVE RENDER' : 'STANDBY';
+    const reportCards = ei.finalReports.slice(0, 5).map((r, idx) => {
+      const tkr = r.ticker || 'UNKNOWN';
+      const verdict = r.final_verdict || 'LOG_ONLY';
+      const cat = r.catalyst_type || 'OTHER';
+      const sent = r.sentiment || 'NEUTRAL';
+      return {
+        id: `ei-${tkr}-${idx}`,
+        title: `${tkr} [${verdict}]`,
+        status: `${cat} • ${sent}`,
+        evidence: String(r.rationale || 'Sovereign V157.13 report recorded in Render RAM.').slice(0, 220)
+      };
+    });
+
+    return {
+      id: String(Date.now() + 1),
+      sender: 'copilot',
+      timestamp: new Date().toLocaleTimeString(),
+      title: '📧 V157.13 Autonomous Email Intelligence & Final Ticker Reports',
+      badge: `${statusLabel} • ${ei.finalReportsCount} Reports`,
+      content: ei.isLive
+        ? `Connected to live Render RAM feed (/api/v2/intel/final-reports). Cached ${ei.eventsCount} whitelisted catalyst(s) and ${ei.finalReportsCount} Sovereign Final Report(s) (${holdingReports.length} on active holdings) governed by Rule 20/70 Anti-Churn and Rule 42 Anti-Choke.`
+        : 'Email Intel feed is in STANDBY (sign in or click Refresh to poll /api/v2/intel/recent & /api/v2/intel/final-reports). Zero synthetic rows shown per Rule 27/78.',
+      metrics: [
+        { label: 'Feed State', value: statusLabel },
+        { label: 'Whitelisted Catalysts', value: String(ei.eventsCount) },
+        { label: 'Final Ticker Reports', value: String(ei.finalReportsCount) },
+        { label: 'Active-Holding Alerts', value: String(holdingReports.length) }
+      ],
+      lessons: reportCards.length > 0
+        ? reportCards
+        : [{
+            id: 'ei-empty',
+            title: 'Awaiting Next Email Intel Sweep',
+            status: 'STANDBY',
+            evidence: 'No V157.13 Final Ticker Reports cached in Render RAM yet; next Code_12_EmailIntel sweep will populate this feed automatically.'
+          }]
+    };
+  };
+  // ADDITIVE LAYER END
+
   // Messages log
   const [messages, setMessages] = useState(() => [
     {
@@ -729,6 +811,20 @@ export default function AICopilotView({
       setTimeout(() => {
         setIsProcessing(false);
         setMessages(prev => [...prev, buildLearningSummaryMessage()]);
+      }, 150);
+    } else if (type === 'email-intel') {
+      const userMsg = {
+        id: String(Date.now()),
+        sender: 'user',
+        timestamp: new Date().toLocaleTimeString(),
+        content: '📧 Audit live V157.13 Email Intel catalysts & Sovereign Final Reports.'
+      };
+      setMessages(prev => [...prev, userMsg]);
+      setIsProcessing(true);
+
+      setTimeout(() => {
+        setIsProcessing(false);
+        setMessages(prev => [...prev, buildEmailIntelMessage()]);
       }, 150);
     } else if (type === 'radar') {
       const userMsg = {
@@ -932,6 +1028,15 @@ export default function AICopilotView({
 
       if (isLearningQuery) {
         setMessages(prev => [...prev, buildLearningSummaryMessage()]);
+      } else if (
+        lower.includes('email intel') ||
+        lower.includes('email-intel') ||
+        lower.includes('final report') ||
+        lower.includes('final ticker report') ||
+        lower.includes('holding-audit') ||
+        lower.includes('v157')
+      ) {
+        setMessages(prev => [...prev, buildEmailIntelMessage()]);
       } else if (isSentinelExplainability) {
         setMessages(prev => [...prev, {
           id: String(Date.now() + 1),
@@ -1467,6 +1572,35 @@ export default function AICopilotView({
           </div>
 
           {/* Quick Prompts Strip */}
+          {/* ADDITIVE LAYER START — V157.13 Compact Manual-Refresh Email Intel Strip */}
+          <div className={`px-3 py-1.5 border-t flex items-center justify-between gap-2 text-[10px] font-mono ${
+            isLight ? 'bg-slate-50 border-slate-200 text-slate-700' : 'bg-[#091122] border-slate-800/80 text-slate-300'
+          }`}>
+            <div className="flex items-center gap-2 overflow-x-auto whitespace-nowrap">
+              <span className={`px-1.5 py-0.5 rounded font-bold ${
+                emailIntelIsLive
+                  ? 'bg-emerald-950/90 text-emerald-300 border border-emerald-700/70'
+                  : 'bg-slate-800 text-slate-300 border border-slate-700'
+              }`}>
+                {emailIntelIsLive ? 'LIVE RENDER' : 'STANDBY'}
+              </span>
+              <span className="text-slate-400">Email Intel V157.13:</span>
+              <span>{emailIntelEventsCount} catalysts</span>
+              <span className="text-slate-600">•</span>
+              <span>{emailIntelReportsCount} final reports</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => refetchEmailIntel()}
+              disabled={emailIntelFetching}
+              className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition flex items-center gap-1 shrink-0 disabled:opacity-50"
+              title="Refresh live V157.13 Email Intel & Final Reports from Render RAM"
+            >
+              <RefreshCw className={`w-3 h-3 ${emailIntelFetching ? 'animate-spin' : ''}`} />
+              <span>Refresh Intel</span>
+            </button>
+          </div>
+          {/* ADDITIVE LAYER END */}
           <div className={`px-3 py-2 border-t flex items-center gap-2 overflow-x-auto whitespace-nowrap text-[11px] ${
             isLight ? 'bg-slate-100 border-slate-200' : 'bg-[#0b1326] border-slate-800'
           }`}>
@@ -1477,6 +1611,13 @@ export default function AICopilotView({
             >
               <span>🧠</span>
               <span>What Has Titan Learnt About Trading?</span>
+            </button>
+            <button
+              onClick={() => handleQuickPrompt('email-intel')}
+              className="px-2.5 py-1 rounded-xl bg-indigo-950/80 hover:bg-indigo-900/80 text-indigo-200 border border-indigo-700/70 transition flex items-center gap-1 font-semibold"
+            >
+              <span>📧</span>
+              <span>Email Intel (V157.13)</span>
             </button>
             <button
               onClick={() => handleQuickPrompt('radar')}

@@ -69,11 +69,19 @@ All V158 endpoints enforce Bearer JWT / `x-token` authentication, Rule 19 per-te
 | `POST /api/backtest/replay` | Backtest Lab / Parity Replay clients | `app/api/backtest.py` | Event-driven parity replay backtest delegating to `app.services.replay_engine.run_parity_replay` |
 | `GET /api/v2/quant-os/execution/orders` | Quant OS Execution Panel (`?sheet_id=`) | `app/api/quant_os.py` | Lists recent tenant orders from Order State Machine (`order_sm`) |
 | `POST /api/v2/quant-os/execution/reconcile` | Quant OS Execution Panel / Copilot | `app/api/quant_os.py` | Triggers on-demand `order_sm.reconcile_venue` against active venue adapter |
-| `GET/POST /api/v2/quant-os/execution/adapter` | Quant OS Execution Panel / Copilot | `app/api/quant_os.py` | Inspects or switches `PAPER`/`CCXT`/`IBKR` adapter (`dry_run=True` enforced unless `confirm_live=True`) |
+| `GET/POST /api/v2/quant-os/execution/adapter` | Quant OS Execution Panel / Copilot | `app/api/quant_os.py` | Inspects or switches `PAPER`/`CCXT`/`IBKR`/`IG_CFD` adapter (`dry_run=True` enforced unless `confirm_live=True`; `IG_CFD` defaults to `DEMO`/`AUD`) |
 | `POST /api/v2/quant-os/execution/opp-b-preview` | Quant OS Execution Panel / Copilot | `app/api/quant_os.py` | Runs `calculate_opportunity_b_orders` with inventory skew & order-book imbalance (OBI) |
 | `GET /api/v2/quant-os/crypto/quotes` | `src/hooks/useQuantOS.js` (`useCryptoQuotes`), `ExecutionAndAdapterPanel.jsx` (`?symbols=BTC/USDT,...`) | `app/api/quant_os.py` | Live 24/7 crypto spot quotes, 24h %, 8h perpetual funding rate & `funding_gate`, L2 OBI, and spread bps (Zero-Fake-Data) |
 | `POST /api/v2/quant-os/crypto/paper-order` | `src/hooks/useQuantOS.js` (`usePlaceCryptoPaperOrder`), `ExecutionAndAdapterPanel.jsx` | `app/api/quant_os.py` | Dry-run / paper-only crypto order ticket (`{symbol, side, notional_usd, limit_price, sheet_id, exchange_id}`) enforced by Funding Gate & Rule 19 protections |
-| `POST /api/v2/copilot/dispatch` | `AICopilotView.jsx` natural-language & structured dispatch | `app/api/quant_os.py` | Parses `action` or NL `query` and invokes canonical Quant OS handlers, returning `{status, action_executed, summary, data}` |
+| `GET /api/v2/quant-os/cfd/quotes` | `src/hooks/useQuantOS.js` (`useCfdQuotes`), `CfdDeskView.jsx` | `app/api/quant_os.py` (`cfd_paper_desk.py`) | IG Markets Australia (ASIC) AUD CFD quotes across Forex (30:1), Gold/Indices (20:1), Commodities (10:1), and ASX/US Shares (5:1); bounded <=25 |
+| `GET /api/v2/quant-os/cfd/status` | `src/hooks/useQuantOS.js` (`useCfdStatus`), `CfdDeskView.jsx` | `app/api/quant_os.py` (`cfd_paper_desk.py`) | Paper-only AUD CFD account (`total_equity_aud`, `free_margin_aud`, `used_margin_aud`, P&L), open LONG/SHORT positions & fills |
+| `POST /api/v2/quant-os/cfd/paper-order` | `src/hooks/useQuantOS.js` (`usePlaceCfdPaperOrder`), `CfdDeskView.jsx` | `app/api/quant_os.py` (`IGCFDAdapter`) | Strictly `dry_run=True`, `acc_type="DEMO"`, `AUD` paper LONG/SHORT CFD order with ASIC leverage caps & Rule 42 kill-switch guard |
+| `POST /api/v2/quant-os/cfd/close-position` | `src/hooks/useQuantOS.js` (`useCloseCfdPosition`), `CfdDeskView.jsx` | `app/api/quant_os.py` (`cfd_paper_desk.py`) | Closes open LONG/SHORT AUD CFD paper position at mark price and realizes AUD P&L |
+| `POST /api/v2/quant-os/cfd/reset` | `src/hooks/useQuantOS.js` (`useResetCfdAccount`), `CfdDeskView.jsx` | `app/api/quant_os.py` (`cfd_paper_desk.py`) | Resets tenant AUD CFD paper account (default `A$25,000.00`) |
+| `GET /api/v2/quant-os/cfd/auto/status` | `src/hooks/useQuantOS.js` (`useCfdAutoStatus`), `CfdAutoPaperPanel.jsx` | `app/api/quant_os.py` (`cfd_auto_paper_trader.py`) | Autonomous AUD CFD bot status (`TITAN_CFD_TREND_ATR_TWO_WAY_V1`), scored signals, actions & AUD paper equity |
+| `POST /api/v2/quant-os/cfd/auto/config` | `src/hooks/useQuantOS.js` (`useUpdateCfdAutoConfig`), `CfdAutoPaperPanel.jsx` | `app/api/quant_os.py` (`cfd_auto_paper_trader.py`) | Starts/pauses autonomous AUD CFD bot or updates paper strategy parameters |
+| `POST /api/v2/quant-os/cfd/auto/run-cycle` | `src/hooks/useQuantOS.js` (`useRunCfdAutoCycle`), `CfdAutoPaperPanel.jsx` | `app/api/quant_os.py` (`cfd_auto_paper_trader.py`) | Triggers immediate Two-Way Trend-Momentum + ATR Breakout paper scan & trade cycle |
+| `POST /api/v2/copilot/dispatch` | `AICopilotView.jsx` natural-language & structured dispatch | `app/api/quant_os.py` | Parses `action` or NL `query` (including `cfd_auto_start/stop/run/status`) and invokes canonical Quant OS handlers, returning `{status, action_executed, summary, data}` |
 
 ## Previously Identified Contract Drifts (`RESOLVED` on `feature/fix-api-contract-drifts`)
 
@@ -89,7 +97,7 @@ All 5 previously flagged 404 contract drifts between `titan-frontend` and `titan
 
 ## Embedded Frontend Mirror (`100% SYNCED PARITY`)
 
-`titan-quant-system/frontend/` is the embedded mirror built by backend CI (`.github/workflows/production_gate.yml:24-28`) and served statically from `frontend_dist/` at `/portal` (`app/main.py:78-80`). **100% byte-for-byte source parity** is maintained across `titan-frontend/src/` and `titan-quant-system/frontend/src/` (synced on `feature/v158-quant-os-copilot`).
+`titan-quant-system/frontend/` is the embedded mirror built by backend CI (`.github/workflows/production_gate.yml:24-28`) and served statically from `frontend_dist/` (`index-CCM9h561.js`) at `/portal` (`app/main.py:78-80`). **100% byte-for-byte source parity** is maintained across `titan-frontend/src/` and `titan-quant-system/frontend/src/` (synced on `master`, 2026-12-07).
 
 ## See
 

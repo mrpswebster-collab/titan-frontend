@@ -8,6 +8,7 @@ import BacktestLabModal from './components/BacktestLabModal';
 import PortfolioHoldingsView from './components/PortfolioHoldingsView';
 import AIAnalystTerminalView from './components/AIAnalystTerminalView';
 import AICopilotView from './components/AICopilotView';
+import CryptoDeskView from './components/CryptoDeskView';
 import InstitutionalGateAndSetupWizard from './components/InstitutionalGateAndSetupWizard';
 import WorkbookAutoBuilderModal from './components/WorkbookAutoBuilderModal';
 import ProCockpitView from './components/ProCockpitView';
@@ -48,7 +49,8 @@ import {
   Database,
   Smartphone,
   Monitor,
-  Bot
+  Bot,
+  Coins
 } from 'lucide-react';
 
 // Zero-Fake-Fallback Law (Rule 27/78): Never populate mock/demo ticker arrays when live radar is empty or loading.
@@ -67,6 +69,9 @@ const resolveInitialTab = () => {
       const hash = (window.location.hash || '').toLowerCase();
       if (path === '/setup' || hash === '#/setup' || hash === '#setup') {
         return 'FLEET_SETUP';
+      }
+      if (path === '/crypto' || hash === '#/crypto' || hash === '#crypto') {
+        return 'CRYPTO';
       }
     }
   } catch (e) {}
@@ -188,6 +193,8 @@ export default function App() {
         const hash = (window.location.hash || '').toLowerCase();
         if (layoutMode !== 'MOBILE' && (path === '/setup' || hash === '#/setup' || hash === '#setup')) {
           setActiveMainTab('FLEET_SETUP');
+        } else if (path === '/crypto' || hash === '#/crypto' || hash === '#crypto') {
+          setActiveMainTab('CRYPTO');
         } else if (activeMainTab === 'FLEET_SETUP') {
           setActiveMainTab('SCANNER');
         }
@@ -442,6 +449,28 @@ export default function App() {
                   <Bot className="w-3.5 h-3.5 text-cyan-400" />
                   <span>AI Copilot</span>
                 </button>
+
+                <span className="h-4 w-px bg-slate-700/80 mx-0.5" aria-hidden="true" />
+
+                <button
+                  type="button"
+                  aria-label="Crypto 24/7 Desk"
+                  onClick={() => {
+                    if (layoutMode === 'COCKPIT') setLayoutMode('STANDARD');
+                    setActiveMainTab('CRYPTO');
+                  }}
+                  className={`px-3 py-1.5 rounded-lg font-bold transition flex items-center gap-1.5 ${
+                    layoutMode !== 'COCKPIT' && activeMainTab === 'CRYPTO'
+                      ? 'bg-amber-500 text-slate-950 shadow-sm shadow-amber-500/30'
+                      : 'text-amber-300/90 hover:text-amber-200 hover:bg-amber-500/10'
+                  }`}
+                  title="Open Dedicated 24/7 Crypto Command Desk (Separated from Stock Market)"
+                >
+                  <Coins className={`w-3.5 h-3.5 ${layoutMode !== 'COCKPIT' && activeMainTab === 'CRYPTO' ? 'text-slate-950' : 'text-amber-400'}`} />
+                  <span>Crypto 24/7</span>
+                </button>
+
+                <span className="h-4 w-px bg-slate-700/80 mx-0.5" aria-hidden="true" />
 
                 <button
                   type="button"
@@ -1240,14 +1269,22 @@ export default function App() {
         />
       )}
 
+      {/* TAB 5: DEDICATED 24/7 CRYPTO COMMAND DESK (SEPARATED FROM STOCK MARKET TICKERS) */}
+      {activeMainTab === 'CRYPTO' && (
+        <CryptoDeskView
+          userSession={userSession}
+          theme={theme}
+        />
+      )}
+
         </>
       )}
 
-      {/* Fixed Bottom Mobile Phone Navigation Bar (Analytics, Trade, Pro Display & Webpage Switch) */}
+      {/* Fixed Bottom Mobile Phone Navigation Bar (Analytics, Trade, Crypto, Pro Display & Webpage Switch) */}
       <div className={`${isMobileMode ? 'block' : 'sm:hidden'} fixed bottom-0 left-0 right-0 z-40 border-t px-2 py-1.5 backdrop-blur-md shadow-2xl ${
         isLight ? 'bg-white/95 border-slate-200' : 'bg-[#090e17]/95 border-slate-800'
       }`}>
-        <div className="max-w-2xl mx-auto grid grid-cols-6 gap-1 font-mono text-[9px] sm:text-xs">
+        <div className="max-w-2xl mx-auto grid grid-cols-7 gap-1 font-mono text-[9px] sm:text-xs">
           <button
             type="button"
             onClick={() => {
@@ -1310,6 +1347,22 @@ export default function App() {
           >
             <Bot className="w-4 h-4 mb-0.5" />
             <span>Copilot</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (layoutMode === 'COCKPIT') setLayoutMode('MOBILE');
+              setActiveMainTab('CRYPTO');
+            }}
+            className={`flex flex-col items-center justify-center py-1.5 rounded-xl font-bold transition ${
+              layoutMode !== 'COCKPIT' && activeMainTab === 'CRYPTO'
+                ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
+                : 'text-amber-300/80 hover:text-amber-200'
+            }`}
+          >
+            <Coins className="w-4 h-4 mb-0.5" />
+            <span>Crypto</span>
           </button>
 
           <button

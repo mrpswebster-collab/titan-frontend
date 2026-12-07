@@ -9,6 +9,7 @@ import PortfolioHoldingsView from './components/PortfolioHoldingsView';
 import AIAnalystTerminalView from './components/AIAnalystTerminalView';
 import AICopilotView from './components/AICopilotView';
 import CryptoDeskView from './components/CryptoDeskView';
+import CfdDeskView from './components/CfdDeskView';
 import InstitutionalGateAndSetupWizard from './components/InstitutionalGateAndSetupWizard';
 import WorkbookAutoBuilderModal from './components/WorkbookAutoBuilderModal';
 import ProCockpitView from './components/ProCockpitView';
@@ -50,7 +51,8 @@ import {
   Smartphone,
   Monitor,
   Bot,
-  Coins
+  Coins,
+  Globe2
 } from 'lucide-react';
 
 // Zero-Fake-Fallback Law (Rule 27/78): Never populate mock/demo ticker arrays when live radar is empty or loading.
@@ -468,6 +470,24 @@ export default function App() {
                 >
                   <Coins className={`w-3.5 h-3.5 ${layoutMode !== 'COCKPIT' && activeMainTab === 'CRYPTO' ? 'text-slate-950' : 'text-amber-400'}`} />
                   <span>Crypto 24/7</span>
+                </button>
+
+                <button
+                  type="button"
+                  aria-label="IG AUD CFD Paper Desk"
+                  onClick={() => {
+                    if (layoutMode === 'COCKPIT') setLayoutMode('STANDARD');
+                    setActiveMainTab('CFD');
+                  }}
+                  className={`px-3 py-1.5 rounded-lg font-bold transition flex items-center gap-1.5 ${
+                    layoutMode !== 'COCKPIT' && activeMainTab === 'CFD'
+                      ? 'bg-sky-500 text-slate-950 shadow-sm shadow-sky-500/30'
+                      : 'text-sky-300/90 hover:text-sky-200 hover:bg-sky-500/10'
+                  }`}
+                  title="Open Dedicated IG Markets Australia AUD CFD Paper Desk (Shares, Forex & Commodities)"
+                >
+                  <Globe2 className={`w-3.5 h-3.5 ${layoutMode !== 'COCKPIT' && activeMainTab === 'CFD' ? 'text-slate-950' : 'text-sky-400'}`} />
+                  <span>CFD Desk (AUD)</span>
                 </button>
 
                 <span className="h-4 w-px bg-slate-700/80 mx-0.5" aria-hidden="true" />
@@ -1277,14 +1297,22 @@ export default function App() {
         />
       )}
 
+      {/* TAB 6: DEDICATED IG MARKETS AUSTRALIA AUD CFD PAPER DESK (SHARES, FOREX & COMMODITIES) */}
+      {activeMainTab === 'CFD' && (
+        <CfdDeskView
+          userSession={userSession}
+          theme={theme}
+        />
+      )}
+
         </>
       )}
 
-      {/* Fixed Bottom Mobile Phone Navigation Bar (Analytics, Trade, Crypto, Pro Display & Webpage Switch) */}
+      {/* Fixed Bottom Mobile Phone Navigation Bar (Analytics, Trade, Crypto, CFD, Pro Display & Webpage Switch) */}
       <div className={`${isMobileMode ? 'block' : 'sm:hidden'} fixed bottom-0 left-0 right-0 z-40 border-t px-2 py-1.5 backdrop-blur-md shadow-2xl ${
         isLight ? 'bg-white/95 border-slate-200' : 'bg-[#090e17]/95 border-slate-800'
       }`}>
-        <div className="max-w-2xl mx-auto grid grid-cols-7 gap-1 font-mono text-[9px] sm:text-xs">
+        <div className="max-w-2xl mx-auto grid grid-cols-8 gap-1 font-mono text-[9px] sm:text-xs">
           <button
             type="button"
             onClick={() => {
@@ -1363,6 +1391,22 @@ export default function App() {
           >
             <Coins className="w-4 h-4 mb-0.5" />
             <span>Crypto</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (layoutMode === 'COCKPIT') setLayoutMode('MOBILE');
+              setActiveMainTab('CFD');
+            }}
+            className={`flex flex-col items-center justify-center py-1.5 rounded-xl font-bold transition ${
+              layoutMode !== 'COCKPIT' && activeMainTab === 'CFD'
+                ? 'bg-sky-500/20 text-sky-400 border border-sky-500/40'
+                : 'text-sky-300/80 hover:text-sky-200'
+            }`}
+          >
+            <Globe2 className="w-4 h-4 mb-0.5" />
+            <span>CFDs</span>
           </button>
 
           <button

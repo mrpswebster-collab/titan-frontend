@@ -334,4 +334,87 @@ export function useResetCryptoAutoAccount(options = {}) {
   });
 }
 
+// ---------------------------------------------------------------------------
+// IG MARKETS AUSTRALIA (ASIC) — AUD CFD PAPER DESK HOOKS (ZERO REAL MONEY)
+// ---------------------------------------------------------------------------
+export function useCfdQuotes(category = 'ALL', options = {}) {
+  const cat = String(category || 'ALL').toUpperCase().trim() || 'ALL';
+  const { token, enabled = true } = options;
+
+  return useQuery({
+    queryKey: ['quant-os', 'cfd', 'quotes', cat],
+    queryFn: () =>
+      apiClient.get('/api/v2/quant-os/cfd/quotes', {
+        params: { category: cat },
+        token,
+      }),
+    enabled,
+    staleTime: 25000,
+    refetchInterval: 30000,
+    retry: 1,
+  });
+}
+
+export function useCfdStatus(sheetId = 'GLOBAL', options = {}) {
+  const sid = String(sheetId || 'GLOBAL').trim() || 'GLOBAL';
+  const { token, enabled = true } = options;
+
+  return useQuery({
+    queryKey: ['quant-os', 'cfd', 'status', sid],
+    queryFn: () =>
+      apiClient.get('/api/v2/quant-os/cfd/status', {
+        params: { sheet_id: sid },
+        token,
+      }),
+    enabled,
+    staleTime: 15000,
+    refetchInterval: 30000,
+    retry: 1,
+  });
+}
+
+export function usePlaceCfdPaperOrder(options = {}) {
+  const queryClient = useQueryClient();
+  const { token } = options;
+
+  return useMutation({
+    mutationFn: (payload) =>
+      apiClient.post('/api/v2/quant-os/cfd/paper-order', payload, { token }),
+    onSuccess: (_data, variables) => {
+      const sid = String(variables?.sheet_id || 'GLOBAL').trim() || 'GLOBAL';
+      queryClient.invalidateQueries({ queryKey: ['quant-os', 'cfd', 'status', sid] });
+      queryClient.invalidateQueries({ queryKey: ['quant-os', 'cfd', 'quotes'] });
+    },
+  });
+}
+
+export function useCloseCfdPosition(options = {}) {
+  const queryClient = useQueryClient();
+  const { token } = options;
+
+  return useMutation({
+    mutationFn: (payload) =>
+      apiClient.post('/api/v2/quant-os/cfd/close-position', payload, { token }),
+    onSuccess: (_data, variables) => {
+      const sid = String(variables?.sheet_id || 'GLOBAL').trim() || 'GLOBAL';
+      queryClient.invalidateQueries({ queryKey: ['quant-os', 'cfd', 'status', sid] });
+    },
+  });
+}
+
+export function useResetCfdAccount(options = {}) {
+  const queryClient = useQueryClient();
+  const { token } = options;
+
+  return useMutation({
+    mutationFn: (payload) =>
+      apiClient.post('/api/v2/quant-os/cfd/reset', payload, { token }),
+    onSuccess: (_data, variables) => {
+      const sid = String(variables?.sheet_id || 'GLOBAL').trim() || 'GLOBAL';
+      queryClient.invalidateQueries({ queryKey: ['quant-os', 'cfd', 'status', sid] });
+    },
+  });
+}
+
+
 

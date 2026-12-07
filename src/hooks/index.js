@@ -32,4 +32,7 @@ export {
   usePlaceCfdPaperOrder,
   useCloseCfdPosition,
   useResetCfdAccount,
+  useCfdAutoStatus,
+  useUpdateCfdAutoConfig,
+  useRunCfdAutoCycle,
 } from './useQuantOS';

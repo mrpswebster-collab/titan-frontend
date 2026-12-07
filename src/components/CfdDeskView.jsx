@@ -21,6 +21,7 @@ import {
   useCloseCfdPosition,
   useResetCfdAccount,
 } from '../hooks';
+import CfdAutoPaperPanel from './copilot/CfdAutoPaperPanel';
 
 const CATEGORIES = [
   { id: 'ALL', label: 'All Markets' },
@@ -300,6 +301,9 @@ export default function CfdDeskView({ userSession, theme = 'dark' }) {
           </div>
         </div>
       </div>
+
+      {/* AUTONOMOUS AUD CFD STRATEGY BOT PANEL */}
+      <CfdAutoPaperPanel sheetId={sheetId} token={token} isLight={isLight} />
 
       {/* MAIN GRID: WATCHLIST (LEFT) + AUD ORDER TICKET (RIGHT) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">

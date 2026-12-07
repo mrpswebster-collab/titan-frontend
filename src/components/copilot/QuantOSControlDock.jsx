@@ -8,6 +8,7 @@ import {
   Server,
   RefreshCw,
   Cpu,
+  Globe2,
 } from 'lucide-react';
 import { useQuantOSOverview } from '../../hooks';
 import ProtectionsControlPanel from './ProtectionsControlPanel';
@@ -16,6 +17,7 @@ import AlphaAndOODPanel from './AlphaAndOODPanel';
 import DebateAndMemoryPanel from './DebateAndMemoryPanel';
 import ParityReplayPanel from './ParityReplayPanel';
 import ExecutionAndAdapterPanel from './ExecutionAndAdapterPanel';
+import CfdAutoPaperPanel from './CfdAutoPaperPanel';
 
 const TABS = [
   { id: 'protections', label: 'Protections', icon: Shield },
@@ -24,6 +26,7 @@ const TABS = [
   { id: 'memory', label: 'Debate & Memory', icon: BookOpen },
   { id: 'replay', label: 'Parity Replay', icon: History },
   { id: 'execution', label: 'Execution & Adapters', icon: Server },
+  { id: 'cfd_bot', label: 'IG AUD CFD Bot', icon: Globe2 },
 ];
 
 export default function QuantOSControlDock({
@@ -166,6 +169,9 @@ export default function QuantOSControlDock({
         )}
         {activeTab === 'execution' && (
           <ExecutionAndAdapterPanel sheetId={sheetId} token={token} isLight={isLight} />
+        )}
+        {activeTab === 'cfd_bot' && (
+          <CfdAutoPaperPanel sheetId={sheetId} token={token} isLight={isLight} />
         )}
         {overviewQuery.isError && (
           <div className={`mt-3 text-[10px] font-mono ${mutedText}`}>

@@ -37,6 +37,41 @@ const API_BASE = 'https://asx-quant-brain.onrender.com';
 
 const DEFAULT_COMMANDS = [
   {
+    category: '🌏 IG Markets AU — Autonomous AUD CFD Bot (Paper)',
+    items: [
+      {
+        id: 'cmd-cfd-auto-start',
+        label: '🚀 Start Autonomous IG AUD CFD Bot (Two-Way Trend + ATR)',
+        query: 'Start autonomous IG Markets Australia AUD CFD paper trading bot',
+        badge: 'Auto CFD',
+        rule: 'ASIC Retail Leverage Caps • 100% Paper AUD',
+        actionType: 'QUANT_OS_DISPATCH',
+        description: 'Activates autonomous two-way LONG/SHORT paper trading across Forex, Commodities, ASX/US Shares & Indices in AUD.',
+        expectedOutput: 'Confirmation that the IG Markets Australia AUD CFD Auto Paper Bot is running with current AUD equity.'
+      },
+      {
+        id: 'cmd-cfd-auto-run',
+        label: '⚡ Run AUD CFD Strategy Cycle Now (Scan & Trade)',
+        query: 'Run IG Markets Australia AUD CFD strategy cycle now',
+        badge: 'Scan & Trade',
+        rule: 'EMA10/20/50 + MACD Slope + RSI + ATR Chandelier',
+        actionType: 'QUANT_OS_DISPATCH',
+        description: 'Scores all 22 AUD CFD instruments on real daily OHLCV bars and executes the top LONG/SHORT paper setups.',
+        expectedOutput: 'Cycle summary with scored instruments, executed paper entries/exits, and updated AUD equity.'
+      },
+      {
+        id: 'cmd-cfd-auto-status',
+        label: '📊 Check Autonomous AUD CFD Bot Status & Positions',
+        query: 'Check IG Markets Australia AUD CFD bot status',
+        badge: 'AUD Paper',
+        rule: 'Rule 20 Anti-Churn + Rule 42 Air-Gap Protected',
+        actionType: 'QUANT_OS_DISPATCH',
+        description: 'Reports autonomous bot state, AUD paper equity, total return %, and open LONG/SHORT CFD positions.',
+        expectedOutput: 'Live AUD CFD paper equity, return %, strategy name, and open position count.'
+      }
+    ]
+  },
+  {
     category: '🎯 Quant & Kinematics (Rule 53)',
     items: [
       {

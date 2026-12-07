@@ -27,4 +27,9 @@ export {
   useUpdateCryptoAutoConfig,
   useRunCryptoAutoCycle,
   useResetCryptoAutoAccount,
+  useCfdQuotes,
+  useCfdStatus,
+  usePlaceCfdPaperOrder,
+  useCloseCfdPosition,
+  useResetCfdAccount,
 } from './useQuantOS';

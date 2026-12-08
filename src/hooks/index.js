@@ -36,3 +36,11 @@ export {
   useUpdateCfdAutoConfig,
   useRunCfdAutoCycle,
 } from './useQuantOS';
+export {
+  useTaxReport,
+  useSaveTaxProfile,
+  useAddTaxLot,
+  useSyncTaxLots,
+  useSimulateCgtDisposal,
+} from './useTaxCgt';
+

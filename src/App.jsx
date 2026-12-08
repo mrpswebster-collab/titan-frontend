@@ -10,6 +10,7 @@ import AIAnalystTerminalView from './components/AIAnalystTerminalView';
 import AICopilotView from './components/AICopilotView';
 import CryptoDeskView from './components/CryptoDeskView';
 import CfdDeskView from './components/CfdDeskView';
+import TaxCgtView from './components/TaxCgtView';
 import InstitutionalGateAndSetupWizard from './components/InstitutionalGateAndSetupWizard';
 import WorkbookAutoBuilderModal from './components/WorkbookAutoBuilderModal';
 import ProCockpitView from './components/ProCockpitView';
@@ -52,7 +53,8 @@ import {
   Monitor,
   Bot,
   Coins,
-  Globe2
+  Globe2,
+  Scale
 } from 'lucide-react';
 
 // Zero-Fake-Fallback Law (Rule 27/78): Never populate mock/demo ticker arrays when live radar is empty or loading.
@@ -74,6 +76,9 @@ const resolveInitialTab = () => {
       }
       if (path === '/crypto' || hash === '#/crypto' || hash === '#crypto') {
         return 'CRYPTO';
+      }
+      if (path === '/tax' || hash === '#/tax' || hash === '#tax') {
+        return 'TAX_CGT';
       }
     }
   } catch (e) {}
@@ -488,6 +493,24 @@ export default function App() {
                 >
                   <Globe2 className={`w-3.5 h-3.5 ${layoutMode !== 'COCKPIT' && activeMainTab === 'CFD' ? 'text-slate-950' : 'text-sky-400'}`} />
                   <span>CFD Desk (AUD)</span>
+                </button>
+
+                <button
+                  type="button"
+                  aria-label="AU/US Tax & CGT Desk"
+                  onClick={() => {
+                    if (layoutMode === 'COCKPIT') setLayoutMode('STANDARD');
+                    setActiveMainTab('TAX_CGT');
+                  }}
+                  className={`px-3 py-1.5 rounded-lg font-bold transition flex items-center gap-1.5 ${
+                    layoutMode !== 'COCKPIT' && activeMainTab === 'TAX_CGT'
+                      ? 'bg-emerald-500 text-slate-950 shadow-sm shadow-emerald-500/30'
+                      : 'text-emerald-300/90 hover:text-emerald-200 hover:bg-emerald-500/10'
+                  }`}
+                  title="Open AU / US Capital Gains Tax (CGT) Profile, 1 Jul 2027 Reform Readiness & Parcel Simulator"
+                >
+                  <Scale className={`w-3.5 h-3.5 ${layoutMode !== 'COCKPIT' && activeMainTab === 'TAX_CGT' ? 'text-slate-950' : 'text-emerald-400'}`} />
+                  <span>Tax &amp; CGT</span>
                 </button>
 
                 <span className="h-4 w-px bg-slate-700/80 mx-0.5" aria-hidden="true" />
@@ -1305,14 +1328,22 @@ export default function App() {
         />
       )}
 
+      {/* TAB 7: AU / US CAPITAL GAINS TAX (CGT) & TAX-LOT DESK */}
+      {activeMainTab === 'TAX_CGT' && (
+        <TaxCgtView
+          userSession={userSession}
+          theme={theme}
+        />
+      )}
+
         </>
       )}
 
-      {/* Fixed Bottom Mobile Phone Navigation Bar (Analytics, Trade, Crypto, CFD, Pro Display & Webpage Switch) */}
+      {/* Fixed Bottom Mobile Phone Navigation Bar (Analytics, Trade, Crypto, CFD, Tax, Pro Display & Webpage Switch) */}
       <div className={`${isMobileMode ? 'block' : 'sm:hidden'} fixed bottom-0 left-0 right-0 z-40 border-t px-2 py-1.5 backdrop-blur-md shadow-2xl ${
         isLight ? 'bg-white/95 border-slate-200' : 'bg-[#090e17]/95 border-slate-800'
       }`}>
-        <div className="max-w-2xl mx-auto grid grid-cols-8 gap-1 font-mono text-[9px] sm:text-xs">
+        <div className="max-w-2xl mx-auto grid grid-cols-9 gap-1 font-mono text-[9px] sm:text-xs">
           <button
             type="button"
             onClick={() => {
@@ -1407,6 +1438,22 @@ export default function App() {
           >
             <Globe2 className="w-4 h-4 mb-0.5" />
             <span>CFDs</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (layoutMode === 'COCKPIT') setLayoutMode('MOBILE');
+              setActiveMainTab('TAX_CGT');
+            }}
+            className={`flex flex-col items-center justify-center py-1.5 rounded-xl font-bold transition ${
+              layoutMode !== 'COCKPIT' && activeMainTab === 'TAX_CGT'
+                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+                : 'text-emerald-300/80 hover:text-emerald-200'
+            }`}
+          >
+            <Scale className="w-4 h-4 mb-0.5" />
+            <span>CGT</span>
           </button>
 
           <button

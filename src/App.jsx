@@ -8,6 +8,7 @@ import BacktestLabModal from './components/BacktestLabModal';
 import PortfolioHoldingsView from './components/PortfolioHoldingsView';
 import AIAnalystTerminalView from './components/AIAnalystTerminalView';
 import AICopilotView from './components/AICopilotView';
+import AICoreCalmView from './components/AICoreCalmView';
 import CryptoDeskView from './components/CryptoDeskView';
 import CfdDeskView from './components/CfdDeskView';
 import TaxCgtView from './components/TaxCgtView';
@@ -79,6 +80,9 @@ const resolveInitialTab = () => {
       }
       if (path === '/tax' || hash === '#/tax' || hash === '#tax') {
         return 'TAX_CGT';
+      }
+      if (path === '/core' || hash === '#/core' || hash === '#core') {
+        return 'AI_CORE';
       }
     }
   } catch (e) {}
@@ -455,6 +459,24 @@ export default function App() {
                 >
                   <Bot className="w-3.5 h-3.5 text-cyan-400" />
                   <span>AI Copilot</span>
+                </button>
+
+                <button
+                  type="button"
+                  aria-label="AI Core Calm Mode"
+                  onClick={() => {
+                    if (layoutMode === 'COCKPIT') setLayoutMode('STANDARD');
+                    setActiveMainTab('AI_CORE');
+                  }}
+                  className={`px-3 py-1.5 rounded-lg font-bold transition flex items-center gap-1.5 ${
+                    layoutMode !== 'COCKPIT' && activeMainTab === 'AI_CORE'
+                      ? 'bg-cyan-500 text-slate-950 shadow-sm shadow-cyan-500/30'
+                      : 'text-cyan-300/90 hover:text-cyan-200 hover:bg-cyan-500/10'
+                  }`}
+                  title="Open Anti-Dopamine AI Core Radial Calm Mode (No-Chart Portfolio State Map)"
+                >
+                  <Sparkles className={`w-3.5 h-3.5 ${layoutMode !== 'COCKPIT' && activeMainTab === 'AI_CORE' ? 'text-slate-950' : 'text-cyan-400'}`} />
+                  <span>AI Core</span>
                 </button>
 
                 <span className="h-4 w-px bg-slate-700/80 mx-0.5" aria-hidden="true" />
@@ -1307,6 +1329,30 @@ export default function App() {
               price: isObj && Number(payload.price) > 0 ? Number(payload.price) : 0,
               conviction: (isObj && payload.conviction) || 'C:0',
               currency: (isObj && payload.currency) || (activeExchange === 'NYSE' ? 'USD' : activeExchange === 'LSE' ? 'GBP' : activeExchange === 'TSX' ? 'CAD' : 'AUD')
+            });
+          }}
+        />
+      )}
+
+      {/* TAB 4B: ANTI-DOPAMINE AI CORE RADIAL CALM MODE */}
+      {activeMainTab === 'AI_CORE' && (
+        <AICoreCalmView
+          userSession={userSession}
+          radarData={radarData}
+          exchangeData={exchangeData}
+          activeExchange={activeExchange}
+          theme={theme}
+          onInspectTicker={(payload) => {
+            if (!payload) return;
+            const sym = payload.ticker || payload.symbol;
+            if (!sym) return;
+            setSelectedTicker({
+              ...payload,
+              ticker: sym,
+              name: payload.name || sym,
+              price: Number(payload.live_price ?? payload.price ?? 0),
+              conviction: payload.conviction || payload.status || 'C:8',
+              currency: payload.currency || (activeExchange === 'NYSE' ? 'USD' : activeExchange === 'LSE' ? 'GBP' : activeExchange === 'TSX' ? 'CAD' : 'AUD'),
             });
           }}
         />

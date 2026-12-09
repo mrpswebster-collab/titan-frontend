@@ -878,15 +878,18 @@ export default function PortfolioHoldingsView({
                     ? (plDollar / costBasis) * 100
                     : 0;
                 const hasDayChange =
-                  pos.dayPlDollar !== undefined ||
-                  pos.dayChangeDollar !== undefined ||
-                  pos.dayChangePct !== undefined ||
-                  pos.day_change_pct !== undefined;
-                const dayChangePct = Number(pos.dayChangePct ?? pos.day_change_pct ?? 0);
-                const dayChangeDollar =
-                  pos.dayPlDollar !== undefined
+                  pos.hasDayChange !== false && (
+                    (pos.dayPlDollar !== undefined && pos.dayPlDollar !== null) ||
+                    (pos.dayChangeDollar !== undefined && pos.dayChangeDollar !== null) ||
+                    (pos.dayChangePct !== undefined && pos.dayChangePct !== null) ||
+                    (pos.day_change_pct !== undefined && pos.day_change_pct !== null)
+                  );
+                const dayChangePct = hasDayChange ? Number(pos.dayChangePct ?? pos.day_change_pct ?? 0) : null;
+                const dayChangeDollar = !hasDayChange
+                  ? null
+                  : (pos.dayPlDollar !== undefined && pos.dayPlDollar !== null)
                     ? Number(pos.dayPlDollar)
-                    : pos.dayChangeDollar !== undefined
+                    : (pos.dayChangeDollar !== undefined && pos.dayChangeDollar !== null)
                       ? Number(pos.dayChangeDollar)
                       : (marketValue * (dayChangePct / 100));
                 const rawBoughtAt = pos.bought_at || pos.boughtAt || pos.entryDate || pos.entry_date || null;
@@ -976,8 +979,8 @@ export default function PortfolioHoldingsView({
                       </div>
                       <div>
                         <span className="text-slate-400 block">Today P&amp;L</span>
-                        <span className={`font-bold ${dayChangeDollar >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                          {hasDayChange ? `${dayChangeDollar >= 0 ? '+' : ''}$${dayChangeDollar.toFixed(2)} (${dayChangePct >= 0 ? '+' : ''}${dayChangePct.toFixed(1)}%)` : '$0.00'}
+                        <span className={`font-bold ${!hasDayChange ? textMuted : (dayChangeDollar >= 0 ? 'text-emerald-400' : 'text-rose-400')}`}>
+                          {hasDayChange ? `${dayChangeDollar >= 0 ? '+' : ''}$${dayChangeDollar.toFixed(2)} (${dayChangePct >= 0 ? '+' : ''}${dayChangePct.toFixed(1)}%)` : '—'}
                         </span>
                       </div>
                       <div className="text-right">
@@ -1042,20 +1045,20 @@ export default function PortfolioHoldingsView({
                         ? (plDollar / costBasis) * 100
                         : 0;
 
-                    // Day Change ($ and %) vs previous session close
+                    // Day Change ($ and %) vs previous session close (Layer 3 / D7: never fall back to entry_price)
                     const hasDayChange =
-                      pos.hasDayChange === true ||
-                      (pos.hasDayChange !== false && (
-                        pos.dayPlDollar !== undefined ||
-                        pos.dayChangeDollar !== undefined ||
-                        pos.dayChangePct !== undefined ||
-                        pos.day_change_pct !== undefined
-                      ));
-                    const dayChangePct = Number(pos.dayChangePct ?? pos.day_change_pct ?? 0);
-                    const dayChangeDollar =
-                      pos.dayPlDollar !== undefined
+                      pos.hasDayChange !== false && (
+                        (pos.dayPlDollar !== undefined && pos.dayPlDollar !== null) ||
+                        (pos.dayChangeDollar !== undefined && pos.dayChangeDollar !== null) ||
+                        (pos.dayChangePct !== undefined && pos.dayChangePct !== null) ||
+                        (pos.day_change_pct !== undefined && pos.day_change_pct !== null)
+                      );
+                    const dayChangePct = hasDayChange ? Number(pos.dayChangePct ?? pos.day_change_pct ?? 0) : null;
+                    const dayChangeDollar = !hasDayChange
+                      ? null
+                      : (pos.dayPlDollar !== undefined && pos.dayPlDollar !== null)
                         ? Number(pos.dayPlDollar)
-                        : pos.dayChangeDollar !== undefined
+                        : (pos.dayChangeDollar !== undefined && pos.dayChangeDollar !== null)
                           ? Number(pos.dayChangeDollar)
                           : (marketValue * (dayChangePct / 100));
                     const netProceedsIfSold = pos.netProceedsIfSold !== undefined
@@ -1202,8 +1205,8 @@ export default function PortfolioHoldingsView({
                             </>
                           ) : (
                             <>
-                              <div className={`font-bold ${textMuted}`}>$0.00</div>
-                              <div className="text-[10px] mt-0.5 text-slate-500">Intraday Sync</div>
+                              <div className={`font-bold ${textMuted}`}>—</div>
+                              <div className="text-[10px] mt-0.5 text-slate-500">Prev Close N/A</div>
                             </>
                           )}
                         </td>

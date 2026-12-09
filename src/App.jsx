@@ -1389,7 +1389,7 @@ export default function App() {
       <div className={`${isMobileMode ? 'block' : 'sm:hidden'} fixed bottom-0 left-0 right-0 z-40 border-t px-2 py-1.5 backdrop-blur-md shadow-2xl ${
         isLight ? 'bg-white/95 border-slate-200' : 'bg-[#090e17]/95 border-slate-800'
       }`}>
-        <div className="max-w-2xl mx-auto grid grid-cols-9 gap-1 font-mono text-[9px] sm:text-xs">
+        <div className="max-w-2xl mx-auto grid grid-cols-10 gap-1 font-mono text-[9px] sm:text-xs">
           <button
             type="button"
             onClick={() => {
@@ -1452,6 +1452,23 @@ export default function App() {
           >
             <Bot className="w-4 h-4 mb-0.5" />
             <span>Copilot</span>
+          </button>
+
+          <button
+            type="button"
+            aria-label="AI Core Mobile"
+            onClick={() => {
+              if (layoutMode === 'COCKPIT') setLayoutMode('MOBILE');
+              setActiveMainTab('AI_CORE');
+            }}
+            className={`flex flex-col items-center justify-center py-1.5 rounded-xl font-bold transition ${
+              layoutMode !== 'COCKPIT' && activeMainTab === 'AI_CORE'
+                ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/40'
+                : 'text-cyan-300/80 hover:text-cyan-200'
+            }`}
+          >
+            <Sparkles className="w-4 h-4 mb-0.5" />
+            <span>Core</span>
           </button>
 
           <button

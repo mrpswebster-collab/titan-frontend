@@ -1342,6 +1342,11 @@ export default function App() {
           exchangeData={exchangeData}
           activeExchange={activeExchange}
           theme={theme}
+          onOpenCockpit={() => {
+            setLayoutMode('COCKPIT');
+            setCockpitSubView('V156_NATIVE');
+            try { localStorage.setItem('titan_layout_mode', 'COCKPIT'); } catch (e) {}
+          }}
           onInspectTicker={(payload) => {
             if (!payload) return;
             const sym = payload.ticker || payload.symbol;

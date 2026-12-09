@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import WorkbookAutoBuilderModal from './WorkbookAutoBuilderModal';
 import SignalInceptionView, { formatVerifiedVolMult, computeDaysSince } from './SignalInceptionView';
+import AICoreCalmView from './AICoreCalmView';
 import { resolveAntiChurnShield } from './PortfolioHoldingsView';
 import { apiClient } from '../lib/apiClient';
 import { useFleetPortfolio } from '../hooks';
@@ -396,7 +397,7 @@ export default function ProCockpitView({
       )}
 
       {/* MOBILE / TABLET PRO DISPLAY VIEW SWITCHER */}
-      <div className="xl:hidden grid grid-cols-3 gap-1.5 bg-[#0d1520] p-1.5 rounded-xl border border-slate-800 font-mono text-xs">
+      <div className="xl:hidden grid grid-cols-4 gap-1.5 bg-[#0d1520] p-1.5 rounded-xl border border-slate-800 font-mono text-xs">
         <button
           type="button"
           onClick={() => {
@@ -429,6 +430,21 @@ export default function ProCockpitView({
         </button>
         <button
           type="button"
+          onClick={() => {
+            setMobileCockpitPane('AI_CORE');
+            setLeftPaneTab('AI_CORE');
+          }}
+          className={`py-2 px-2 rounded-lg font-bold transition flex items-center justify-center gap-1.5 ${
+            mobileCockpitPane === 'AI_CORE'
+              ? 'bg-cyan-500 text-slate-950 shadow'
+              : 'text-cyan-300 hover:bg-slate-800'
+          }`}
+        >
+          <Activity className="w-3.5 h-3.5" />
+          <span>AI Core</span>
+        </button>
+        <button
+          type="button"
           onClick={() => setMobileCockpitPane('RADAR')}
           className={`py-2 px-2 rounded-lg font-bold transition flex items-center justify-center gap-1.5 ${
             mobileCockpitPane === 'RADAR'
@@ -443,32 +459,35 @@ export default function ProCockpitView({
 
       {/* 3. DUAL-PANE COCKPIT GRID */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-        {/* LEFT PANE (XL: 6 cols): ACTIVE PORTFOLIO HOLDINGS OR SIGNAL INCEPTION */}
+        {/* LEFT PANE (XL: 6 cols): ACTIVE PORTFOLIO HOLDINGS, SIGNAL INCEPTION, OR TITAN AI CORE */}
         <div className={`xl:col-span-6 bg-[#0d1520] border border-slate-800 rounded-xl overflow-hidden shadow-xl flex flex-col ${
           mobileCockpitPane === 'RADAR' ? 'hidden xl:flex' : 'flex'
         }`}>
           <div className="p-3 border-b border-slate-800 bg-[#101b2a] flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              {/* Rolling Bar Sub-View Selector (Active Holdings vs Day-0 Inception) */}
+              {/* Rolling Bar Sub-View Selector (Active Holdings vs Day-0 Inception vs AI Core) */}
               <div className="relative p-0.5 rounded-lg border border-slate-800 bg-[#070c12] select-none flex items-center">
                 <div
-                  className="absolute top-0.5 bottom-0.5 rounded bg-gradient-to-r from-emerald-500 to-teal-400 shadow-sm shadow-emerald-500/20 transition-transform duration-300 ease-out z-0 pointer-events-none"
+                  className="absolute top-0.5 bottom-0.5 rounded bg-gradient-to-r from-emerald-500 to-cyan-400 shadow-sm shadow-emerald-500/20 transition-transform duration-300 ease-out z-0 pointer-events-none"
                   style={{
-                    width: 'calc(50% - 2px)',
+                    width: 'calc(33.333% - 2px)',
                     left: '1px',
-                    transform: leftPaneTab === 'HOLDINGS' 
-                      ? 'translateX(0px)' 
-                      : 'translateX(calc(100% + 2px))'
+                    transform:
+                      leftPaneTab === 'HOLDINGS'
+                        ? 'translateX(0px)'
+                        : leftPaneTab === 'INCEPTION'
+                          ? 'translateX(calc(100% + 2px))'
+                          : 'translateX(calc(200% + 4px))',
                   }}
                 />
-                <div className="relative grid grid-cols-2 gap-0.5 z-10 font-mono text-[10px]">
+                <div className="relative grid grid-cols-3 gap-0.5 z-10 font-mono text-[10px]">
                   <button
                     type="button"
                     onClick={() => {
                       setLeftPaneTab('HOLDINGS');
                       setMobileCockpitPane('HOLDINGS');
                     }}
-                    className={`px-2.5 py-1 rounded font-bold transition flex items-center justify-center gap-1 active:scale-95 ${
+                    className={`px-2 py-1 rounded font-bold transition flex items-center justify-center gap-1 active:scale-95 ${
                       leftPaneTab === 'HOLDINGS'
                         ? 'text-slate-950 font-black'
                         : 'text-slate-400 hover:text-slate-200'
@@ -483,14 +502,29 @@ export default function ProCockpitView({
                       setLeftPaneTab('INCEPTION');
                       setMobileCockpitPane('INCEPTION');
                     }}
-                    className={`px-2.5 py-1 rounded font-bold transition flex items-center justify-center gap-1 active:scale-95 ${
+                    className={`px-2 py-1 rounded font-bold transition flex items-center justify-center gap-1 active:scale-95 ${
                       leftPaneTab === 'INCEPTION'
                         ? 'text-slate-950 font-black'
                         : 'text-slate-400 hover:text-slate-200'
                     }`}
                   >
                     <Sparkles className="w-3 h-3" />
-                    <span>Day-0 Inception</span>
+                    <span>Inception</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLeftPaneTab('AI_CORE');
+                      setMobileCockpitPane('AI_CORE');
+                    }}
+                    className={`px-2 py-1 rounded font-bold transition flex items-center justify-center gap-1 active:scale-95 ${
+                      leftPaneTab === 'AI_CORE'
+                        ? 'text-slate-950 font-black'
+                        : 'text-cyan-300 hover:text-cyan-100'
+                    }`}
+                  >
+                    <Activity className="w-3 h-3" />
+                    <span>AI Core</span>
                   </button>
                 </div>
               </div>
@@ -523,6 +557,19 @@ export default function ProCockpitView({
                 onSelectTicker={onSelectTicker}
                 theme="dark"
                 compact={true}
+              />
+            </div>
+          ) : leftPaneTab === 'AI_CORE' ? (
+            <div className="flex-1 overflow-x-auto">
+              <AICoreCalmView
+                userSession={userSession}
+                holdingsOverride={filteredHoldings}
+                radarListOverride={tickerList}
+                exchangeData={exchangeData}
+                activeExchange={activeExchange}
+                theme="dark"
+                compact={true}
+                onInspectTicker={onSelectTicker}
               />
             </div>
           ) : (

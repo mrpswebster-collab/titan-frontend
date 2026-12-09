@@ -11,11 +11,19 @@ function toNum(val, fallback = 0) {
 
 function classifyHoldingNode(h) {
   const ticker = String(h.ticker || h.symbol || '').trim().toUpperCase();
-  const entry = toNum(h.entry_price ?? h.avg_price ?? h.buy_price, 0);
-  const live = toNum(h.live_price ?? h.current_price ?? h.price, entry);
-  const rawPnlPct = h.pnl_pct ?? h.unrealized_pnl_pct ?? (entry > 0 ? ((live - entry) / entry) * 100 : 0);
+  const entry = toNum(h.avgCost ?? h.entry_price ?? h.avg_price ?? h.buy_price, 0);
+  const live = toNum(h.livePrice ?? h.live_price ?? h.current_price ?? h.price, entry);
+  const units = toNum(h.units ?? h.qty, 0);
+  const costBasis = toNum(h.costBasis ?? h.cost_basis, units * entry);
+  const value = toNum(h.marketValue ?? h.market_value ?? h.valuation, units * live);
+  const derivedPct =
+    entry > 0
+      ? ((live - entry) / entry) * 100
+      : costBasis > 0
+        ? ((value - costBasis) / costBasis) * 100
+        : 0;
+  const rawPnlPct = h.plPct ?? h.pnl_pct ?? h.unrealized_pnl_pct ?? derivedPct;
   const pnlPct = toNum(rawPnlPct, 0);
-  const value = toNum(h.market_value ?? h.valuation ?? (toNum(h.units ?? h.qty, 0) * live), 0);
   const isBreakEvenShielded = pnlPct >= 5.0 || Boolean(h.breakeven_shielded || h.stop_above_entry);
 
   let stateWord = 'IN TRADE';
@@ -88,10 +96,15 @@ export default function AICoreCalmView({
   activeExchange = 'ASX',
   theme = 'dark',
   onInspectTicker,
+  holdingsOverride,
+  radarListOverride,
+  compact = false,
+  onOpenCockpit,
 }) {
   const isLight = theme === 'light';
-  const token = userSession?.token || userSession?.access_token;
-  const { holdings, workbooks, isLoading, refetch } = useFleetPortfolio(token);
+  const token = userSession?.idToken || userSession?.token || userSession?.access_token;
+  const { holdings: fetchedHoldings, workbooks, isLoading, refetch } = useFleetPortfolio(token);
+  const holdings = Array.isArray(holdingsOverride) ? holdingsOverride : fetchedHoldings;
   const [selectedNodeId, setSelectedNodeId] = useState(null);
 
   const nodes = useMemo(() => {
@@ -108,14 +121,19 @@ export default function AICoreCalmView({
     }
 
     // 2. High-conviction live radar nodes if orbit slots remain
-    if (out.length < MAX_ORBIT_NODES && radarData && typeof radarData === 'object') {
-      const buckets = [
-        ...(Array.isArray(radarData.tier_1) ? radarData.tier_1 : []),
-        ...(Array.isArray(radarData.tier_2) ? radarData.tier_2 : []),
-        ...(Array.isArray(radarData.tier_3) ? radarData.tier_3 : []),
-        ...(Array.isArray(radarData.tickers) ? radarData.tickers : []),
-      ];
-      for (const item of buckets) {
+    const radarBuckets = Array.isArray(radarListOverride)
+      ? radarListOverride
+      : radarData && typeof radarData === 'object'
+        ? [
+            ...(Array.isArray(radarData.tier_1) ? radarData.tier_1 : []),
+            ...(Array.isArray(radarData.tier_2) ? radarData.tier_2 : []),
+            ...(Array.isArray(radarData.tier_3) ? radarData.tier_3 : []),
+            ...(Array.isArray(radarData.tickers) ? radarData.tickers : []),
+          ]
+        : [];
+
+    if (out.length < MAX_ORBIT_NODES && radarBuckets.length > 0) {
+      for (const item of radarBuckets) {
         const sym = String(item?.ticker || '').trim().toUpperCase();
         if (!sym || seen.has(sym)) continue;
         const st = String(item?.status || '').toUpperCase();
@@ -136,7 +154,7 @@ export default function AICoreCalmView({
       }
     }
     return out;
-  }, [holdings, radarData]);
+  }, [holdings, radarData, radarListOverride]);
 
   const activeHoldings = nodes.filter((n) => n.kind === 'HOLDING');
   const shieldedCount = activeHoldings.filter((n) => n.isBreakEvenShielded).length;
@@ -155,40 +173,52 @@ export default function AICoreCalmView({
   return (
     <div
       data-testid="ai-core-calm-view"
-      className={`max-w-6xl mx-auto px-4 py-6 ${isLight ? 'text-slate-900' : 'text-slate-100'}`}
+      className={`${compact ? 'w-full p-3' : 'max-w-6xl mx-auto px-4 py-6'} ${isLight ? 'text-slate-900' : 'text-slate-100'}`}
     >
       {/* Calm Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-        <div>
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-cyan-400" />
-            <h1 className="text-lg sm:text-xl font-black tracking-tight">
-              TITAN AI CORE — CALM MODE
-            </h1>
-            <span className="px-2 py-0.5 text-[10px] font-mono font-bold rounded-full border border-cyan-500/30 bg-cyan-500/10 text-cyan-400">
-              NO-CHART COCKPIT
-            </span>
+      {!compact && (
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div>
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-cyan-400" />
+              <h1 className="text-lg sm:text-xl font-black tracking-tight">
+                TITAN AI CORE — CALM MODE
+              </h1>
+              <span className="px-2 py-0.5 text-[10px] font-mono font-bold rounded-full border border-cyan-500/30 bg-cyan-500/10 text-cyan-400">
+                NO-CHART COCKPIT
+              </span>
+            </div>
+            <p className={`text-xs mt-1 ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
+              Anti-dopamine portfolio state map. Live exposure, risk-to-stop rings, and break-even shields at a single glance.
+            </p>
           </div>
-          <p className={`text-xs mt-1 ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-            Anti-dopamine portfolio state map. Live exposure, risk-to-stop rings, and break-even shields at a single glance.
-          </p>
-        </div>
 
-        <div className="flex items-center gap-2 font-mono text-xs">
-          <span className="px-2.5 py-1 rounded-lg border border-slate-700/60 bg-slate-900/60 text-slate-300 flex items-center gap-1.5">
-            <Radio className="w-3.5 h-3.5 text-emerald-400" />
-            {activeExchange}: {String(exchangeStatus).toUpperCase()}
-          </span>
-          <button
-            type="button"
-            onClick={() => refetch && refetch()}
-            className="px-2.5 py-1 rounded-lg border border-slate-700/60 bg-slate-900/60 hover:bg-slate-800 text-slate-300 flex items-center gap-1 transition"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
-          </button>
+          <div className="flex items-center gap-2 font-mono text-xs">
+            <span className="px-2.5 py-1 rounded-lg border border-slate-700/60 bg-slate-900/60 text-slate-300 flex items-center gap-1.5">
+              <Radio className="w-3.5 h-3.5 text-emerald-400" />
+              {activeExchange}: {String(exchangeStatus).toUpperCase()}
+            </span>
+            {onOpenCockpit && (
+              <button
+                type="button"
+                onClick={onOpenCockpit}
+                className="px-2.5 py-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 font-bold flex items-center gap-1 transition"
+              >
+                <ArrowUpRight className="w-3.5 h-3.5" />
+                <span>Chart Cockpit</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => refetch && refetch()}
+              className="px-2.5 py-1 rounded-lg border border-slate-700/60 bg-slate-900/60 hover:bg-slate-800 text-slate-300 flex items-center gap-1 transition"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+              <span>Refresh</span>
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Radial AI Core Canvas */}
       <div

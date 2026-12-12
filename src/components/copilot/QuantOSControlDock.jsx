@@ -9,8 +9,10 @@ import {
   RefreshCw,
   Cpu,
   Globe2,
+  Power,
 } from 'lucide-react';
 import { useQuantOSOverview } from '../../hooks';
+import { apiClient } from '../../lib/apiClient';
 import ProtectionsControlPanel from './ProtectionsControlPanel';
 import HRPCorrelationPanel from './HRPCorrelationPanel';
 import AlphaAndOODPanel from './AlphaAndOODPanel';
@@ -36,8 +38,37 @@ export default function QuantOSControlDock({
   initialTab = 'protections',
 }) {
   const [activeTab, setActiveTab] = useState(initialTab);
+  const [togglingKey, setTogglingKey] = useState(null);
+  const [localToggles, setLocalToggles] = useState(null);
   const overviewQuery = useQuantOSOverview(sheetId, { token });
   const overview = overviewQuery.data || null;
+
+  const engineToggles = localToggles || overview?.engine_toggles || {
+    crypto_auto_paper: true,
+    cfd_auto_paper: true,
+    chaos_drill: true,
+  };
+
+  const handleToggleEngine = async (key) => {
+    const nextVal = !Boolean(engineToggles[key]);
+    setTogglingKey(key);
+    setLocalToggles({ ...engineToggles, [key]: nextVal });
+    try {
+      const res = await apiClient.post(
+        '/api/v2/quant-os/engine-toggles',
+        { [key]: nextVal },
+        { token }
+      );
+      if (res?.toggles) {
+        setLocalToggles(res.toggles);
+      }
+      overviewQuery.refetch();
+    } catch (err) {
+      setLocalToggles(null);
+    } finally {
+      setTogglingKey(null);
+    }
+  };
 
   const memoryMb = overview?.memory_mb;
   const activeAdapter = overview?.execution?.adapter?.adapter_name || 'PAPER';
@@ -114,6 +145,47 @@ export default function QuantOSControlDock({
           >
             <RefreshCw className={`w-3.5 h-3.5 ${overviewQuery.isFetching ? 'animate-spin' : ''}`} />
           </button>
+        </div>
+      </div>
+
+      {/* Live Engine Resource Toggles (Zero-Restart RAM / CPU Saver) */}
+      <div
+        data-testid="engine-resource-toggles"
+        className={`px-4 py-2 border-b flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] ${
+          isLight ? 'bg-slate-50/70 border-slate-200' : 'bg-[#070c18] border-slate-800/80'
+        }`}
+      >
+        <span className={`text-[10px] uppercase tracking-wider font-bold ${mutedText}`}>
+          Background Engine Power (Live · Zero-Restart):
+        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          {[
+            { key: 'crypto_auto_paper', label: 'Crypto 24/7' },
+            { key: 'cfd_auto_paper', label: 'CFDs (AUD)' },
+            { key: 'chaos_drill', label: 'Chaos Drill' },
+          ].map(({ key, label }) => {
+            const isOn = Boolean(engineToggles[key]);
+            return (
+              <button
+                key={key}
+                type="button"
+                data-testid={`toggle-${key}`}
+                disabled={togglingKey === key}
+                onClick={() => handleToggleEngine(key)}
+                className={`px-2.5 py-1 rounded-lg border font-bold flex items-center gap-1.5 transition ${
+                  isOn
+                    ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/25'
+                    : isLight
+                      ? 'bg-slate-200 border-slate-300 text-slate-600 hover:bg-slate-300'
+                      : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-slate-200'
+                }`}
+                title={`Click to ${isOn ? 'PAUSE (save RAM/CPU)' : 'RESUME'} ${label} background daemon`}
+              >
+                <Power className="w-3 h-3" />
+                <span>{label}: {isOn ? 'ON' : 'OFF'}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 

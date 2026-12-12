@@ -162,7 +162,7 @@ export default function QuantOSControlDock({
           {[
             { key: 'crypto_auto_paper', label: 'Crypto 24/7' },
             { key: 'cfd_auto_paper', label: 'CFDs (AUD)' },
-            { key: 'chaos_drill', label: 'Chaos Drill' },
+            { key: 'chaos_drill', label: 'Pre-Start Checks' },
           ].map(({ key, label }) => {
             const isOn = Boolean(engineToggles[key]);
             return (
